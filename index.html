@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suno 마스터링 스튜디오</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용하고 정확한 스튜디오 콘솔. 군더더기 없이 귀로 판단하게 돕는다.
+   IDEA: 아날로그 마스터링 랙 — 노브, 미터, 파형이 한 화면에.
+   PICTURE: 원본 위에 겹쳐 그린 마스터 파형과 라우드니스 타임라인.
+   COLOUR and TYPE: 짙은 차콜 바탕, 신호 주황 한 가지 강조, IBM Plex Sans KR.
+   LAYOUT: 상단 트랜스포트와 파형, 아래 작업 순서대로 다섯 패널. */
+:root{color-scheme:dark;--bg:#0f1114;--panel:#161a1f;--panel2:#1d2229;--line:#2b313a;--ink:#ecebe7;--mute:#8d949d;--acc:#ff5b36;--acc-soft:rgba(255,91,54,.16);--orig:#6b7480;--ok:#5fd39a;--warn:#f2c84b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;gap:16px;align-items:center;padding:22px max(4vw,16px) 6px;max-width:1280px;margin:0 auto}
+.logo{width:42px;height:42px;flex:none}
+h1{font-size:26px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{margin:4px 0 0;color:var(--mute);font-size:14px}
+main{max-width:1280px;margin:0 auto;padding:10px max(4vw,16px) 40px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px}
+.btn:hover{border-color:#46505c}.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0b06;font-weight:600}
+.btn.sm{padding:6px 11px;min-height:34px;font-size:14px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:18px;margin-bottom:14px;background:var(--panel)}
+.drop.over{border-color:var(--acc);background:var(--acc-soft)}
+.dropin{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;justify-content:center;text-align:center}
+.dropin span{color:var(--mute);font-size:13px}
+.fileinfo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#fname{font-weight:600;overflow-wrap:anywhere}#fmeta{color:var(--mute);font-size:13px}
+.fileinfo .btn{margin-left:auto}
+.deck{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
+.play{width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:#1a0b06;display:grid;place-items:center;cursor:pointer;flex:none}
+.play:disabled{opacity:.35;cursor:default}.play svg{width:20px;height:20px}
+.time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap;min-width:96px}
+.ab{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.ab button{border:0;background:transparent;padding:8px 14px;cursor:pointer;min-height:40px;color:var(--mute)}
+.ab button.on{background:var(--acc);color:#1a0b06;font-weight:600}
+.chk{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--mute);cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--acc)}
+.pmode{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:2px 9px;white-space:nowrap}.pmode:empty{display:none}.pmode.on{color:var(--ok);border-color:rgba(95,211,154,.5)}
+.grbar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:12px;direction:rtl}.grbar i{display:block;height:100%;width:0;background:var(--acc)}
+.live{display:flex;align-items:center;gap:10px;margin-left:auto}
+.lbar{width:150px;height:10px;border-radius:5px;background:var(--panel2);overflow:hidden;position:relative}
+.lbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#4a8f75,var(--ok) 60%,var(--warn) 82%,var(--acc))}
+#lval{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);white-space:nowrap;min-width:78px;text-align:right}
+.wavewrap{position:relative;height:150px;border-radius:10px;background:#0b0d10;overflow:hidden;cursor:pointer}
+.loudwrap{position:relative;height:96px;border-radius:10px;background:#0b0d10;margin-top:8px;overflow:hidden}
+.wavewrap canvas,.loudwrap canvas,.eqwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.empty{position:absolute;inset:0;padding:16px;text-align:center;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px;align-items:center}
+.sw{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.sw.o{background:var(--orig)}.sw.p{background:var(--acc)}.sw.t{background:var(--ok)}
+.legend .hint{margin-left:auto}
+.readouts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.readouts>div{background:var(--panel2);border-radius:10px;padding:9px 12px}
+.readouts small{display:block;color:var(--mute);font-size:13px}
+.readouts b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:600}
+.readouts em{font-style:normal;color:var(--mute);font-size:13px;margin-left:4px}
+.readouts .st span{font-size:14px;display:block;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel.wide{grid-column:1/-1}
+h2{font-size:18px;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+h2 .n{width:24px;height:24px;border-radius:50%;background:var(--acc-soft);color:var(--acc);font-size:13px;display:grid;place-items:center;flex:none}
+h2 .tag{margin-left:auto;font-size:12px;font-weight:500;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:2px 9px}
+.desc{color:var(--mute);font-size:14px;margin:0 0 12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.seg button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px;font-size:14px}
+.seg button.on{border-color:var(--acc);background:var(--acc-soft);color:#ffd9cf}
+.presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.presets button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 6px;cursor:pointer;min-height:44px;font-size:14px}
+.presets button.on{border-color:var(--acc);background:var(--acc-soft);color:#ffd9cf;font-weight:600}
+.pdesc{font-size:13px;color:var(--mute);min-height:20px;margin-bottom:10px}
+.eqwrap{position:relative;height:200px;border-radius:10px;background:#0b0d10;margin-bottom:10px;touch-action:none}
+.krow{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-around}
+.knob{display:flex;flex-direction:column;align-items:center;gap:3px;width:82px}
+.knob svg{width:64px;height:64px;cursor:ns-resize;touch-action:none}
+.knob .trk{fill:none;stroke:#2c333c;stroke-width:5;stroke-linecap:round}
+.knob .val{fill:none;stroke:var(--acc);stroke-width:5;stroke-linecap:round}
+.knob .cap{fill:var(--panel2);stroke:#39414b}
+.knob .ptr{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.knob input{width:74px;text-align:center;background:#0b0d10;border:1px solid var(--line);border-radius:6px;padding:3px 4px;font-size:14px;font-variant-numeric:tabular-nums}
+.knob .kl{font-size:13px;color:var(--mute);text-align:center;line-height:1.25}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.row label{font-size:14px;color:var(--mute)}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:38px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.warnbox{display:none;margin-top:10px;font-size:13px;color:#1f1704;background:var(--warn);border-radius:8px;padding:8px 10px}
+.warnbox.show{display:block}
+.prog{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.bdrop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}
+.bdrop.over{border-color:var(--acc);background:var(--acc-soft)}
+.scroll{overflow-x:auto}
+.btab{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.btab th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+.btab td{padding:7px 8px;border-bottom:1px solid #22272e;white-space:nowrap;font-variant-numeric:tabular-nums}
+.btab td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:160px}
+.btab .num{text-align:right}
+.btab .empty-row td{color:var(--mute);text-align:center;padding:18px}
+.album{font-size:14px;margin-top:8px;color:var(--mute)}
+.album b{color:var(--ink)}
+footer{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:13px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a3038;color:var(--ink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+#toast.show{opacity:1}
+.btn.on{background:var(--warn);border-color:var(--warn);color:#1f1704;font-weight:600}
+.eqtools{margin:0 0 10px}
+.bandsel{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.bsinfo{display:flex;flex-direction:column;gap:4px;min-width:170px;max-width:260px}
+.bsinfo b{font-size:15px}.bsinfo span{font-size:13px;color:var(--mute)}
+.bandsel .knob{width:90px}
+.bandsel .sep{width:1px;align-self:stretch;background:var(--line)}
+.monrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
+.corr{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.cbar{width:120px;height:10px;border-radius:5px;background:var(--panel2);position:relative;overflow:hidden}
+.cbar b{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#4a525c;z-index:1}
+.cbar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--ok)}
+#cval{font-variant-numeric:tabular-nums;min-width:44px}
+.nl{font-size:14px;color:var(--mute)}
+.numin{width:84px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:38px;font-variant-numeric:tabular-nums}
+#monoInfo{margin-top:8px}#monoInfo.bad{color:var(--warn)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.readouts .st{grid-column:1/-1}.presets{grid-template-columns:repeat(2,minmax(0,1fr))}.live{margin-left:0}.legend .hint{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#1d2229"/><g stroke="#ff5b36" stroke-width="3" stroke-linecap="round"><path d="M9 21v0M14 15v12M19 10v22M24 13v16M29 17v8M34 20v2"/></g></svg>
+  <div><h1>Suno 마스터링 스튜디오</h1>
+  <p class="sub">AI 음원의 날카로운 고역, 음색, 음압을 브라우저 안에서 정돈합니다. 음원은 이 컴퓨터 밖으로 나가지 않습니다.</p></div>
+</header>
+<main>
+<section id="drop" class="drop">
+  <input type="file" id="file" accept=".wav,.mp3,.m4a,.aac,.flac,audio/*" hidden>
+  <div class="dropin" id="dropin"><b>음원 파일을 여기에 끌어다 놓거나</b><button id="pick" class="btn pri">파일 열기</button><span>WAV · MP3 · M4A 지원 · 크롬 권장</span></div>
+  <div id="fileinfo" class="fileinfo" hidden><span id="fname"></span><span id="fmeta"></span><button id="pick2" class="btn sm">다른 파일</button></div>
+</section>
+
+<section class="deck">
+  <div class="transport">
+    <button id="play" class="play" disabled aria-label="재생"></button>
+    <button id="stop" class="btn sm" disabled>처음으로</button>
+    <span id="time" class="time">0:00 / 0:00</span>
+    <div class="ab" role="group" aria-label="A/B 비교"><button id="btnA">A 원본</button><button id="btnB" class="on">B 마스터</button></div>
+    <label class="chk"><input type="checkbox" id="match"> 같은 음량으로 비교</label>
+    <label class="chk" title="저장될 결과를 그대로 재생합니다. 설정을 바꾸면 다시 측정될 때까지 실시간 근사로 재생합니다."><input type="checkbox" id="precise" checked> 정밀 미리듣기</label><span class="pmode" id="pmode"></span>
+    <div class="live"><div class="lbar"><i id="lfill"></i></div><span id="lval">— LUFS</span></div>
+  </div>
+  <div class="monrow">
+    <button id="monoBtn" class="btn sm" aria-pressed="false">모노로 듣기 (M)</button>
+    <div class="corr" title="좌우 상관: +1은 모노, 0 근처는 아주 넓음, 0 미만이면 모노로 들을 때 소리가 빠집니다"><span>좌우 상관</span><div class="cbar"><b></b><i id="cfill"></i></div><span id="cval">—</span></div>
+    <label for="norm" class="nl">스트리밍 정규화 미리듣기</label>
+    <select id="norm"><option value="0">끄기</option><option value="-14">−14 LUFS (스포티파이·유튜브)</option><option value="-16">−16 LUFS (애플 뮤직)</option></select>
+    <span class="note" id="normNote" style="margin:0"></span>
+  </div>
+  <div class="wavewrap" id="wavewrap"><canvas id="wave"></canvas><div id="waveEmpty" class="empty">파일을 불러오면 파형이 표시됩니다</div></div>
+  <div class="loudwrap"><canvas id="loud"></canvas></div>
+  <div class="legend"><span><i class="sw o"></i>원본</span><span><i class="sw p"></i>마스터</span><span><i class="sw t"></i>목표 LUFS</span><span class="hint">파형 클릭으로 이동 · Space 재생/정지 · B 키로 A/B 전환 · E 키로 EQ 바이패스 · M 키로 모노</span></div>
+  <div class="readouts">
+    <div><small>원본 음량</small><b id="rOrig">—</b><em>LUFS</em></div>
+    <div><small>마스터 음량</small><b id="rProc">—</b><em>LUFS</em></div>
+    <div><small>마스터 트루피크</small><b id="rPeak">—</b><em>dBTP</em></div>
+    <div><small>리미터 최대 감소</small><b id="rGr">—</b><em>dB</em></div>
+    <div class="st"><small>상태</small><span id="status">파일 대기 중</span></div>
+  </div>
+  <div class="note" id="monoInfo"></div>
+</section>
+
+<div class="grid">
+  <section class="panel">
+    <h2><span class="n">1</span>Suno 테이머 · 디에서</h2>
+    <p class="desc">AI 음악 특유의 날카롭고 금속성인 고역(약 4 kHz 이상)이 튀어나올 때만 눌러 줍니다. 너무 세게 걸면 보컬의 숨소리와 고음의 투명함까지 줄어드니 들으면서 맞추세요.</p>
+    <div class="seg" id="tamerSeg"></div>
+    <div class="krow"><div id="kTamer"></div><div id="kDs"></div><div id="kDsF"></div></div>
+    <p class="note" style="margin-top:12px"><b style="color:var(--ink);font-weight:600">디에서</b>는 테이머와 달리 ‘ㅅ·ㅊ·ㅆ’ 치찰음 대역(기본 6.5 kHz 주변)만 좁게 감지해 그 순간에만 누릅니다. 심벌과 공기감은 덜 건드립니다. 30~50%에서 시작하고, 감지 주파수는 여성 보컬 7~8 kHz, 남성 보컬 5~6 kHz 부근이 보통입니다.</p>
+    <div class="grbar" aria-hidden="true"><i id="dsFill"></i></div>
+    <div class="note" id="dsText">재생하면 디에서 감소량이 표시됩니다</div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">2</span>스테레오 폭</h2>
+    <p class="desc">100%가 원본과 완전히 같습니다. 넓히면 공간감이 커지지만 지나치면 보컬이 얇아지고 모노 재생에서 소리가 빠질 수 있습니다.</p>
+    <div class="krow"><div id="kWidth"></div></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="bassMono" checked> 저역 보호 (넓힐 때 120 Hz 이하는 넓히지 않음)</label></div>
+  </section>
+
+  <section class="panel wide">
+    <h2><span class="n">3</span>음색 프리셋 · 7밴드 EQ</h2>
+    <p class="desc">프리셋으로 출발한 뒤 그래프의 점을 끌어 주파수와 게인을 함께 옮기고, 휠로 폭(Q)을 조절합니다. 직접 바꾸면 ‘사용자’로 표시됩니다. 재생 중에는 원본과 마스터의 스펙트럼이 겹쳐 보입니다.</p>
+    <div class="presets" id="presets"></div>
+    <div class="pdesc" id="pdesc"></div>
+    <div class="row eqtools"><button id="eqByp" class="btn sm" aria-pressed="false">EQ 바이패스 (E)</button><span class="note" id="eqBypNote" style="margin:0"></span><label class="chk" style="margin-left:auto"><input type="checkbox" id="spec" checked> 실시간 스펙트럼</label></div>
+    <div class="eqwrap" id="eqwrap"><canvas id="eq"></canvas></div>
+    <div class="bandsel">
+      <div class="bsinfo"><b id="bsName"></b><span id="bsType"></span><span>점 끌기: 주파수·게인 · Shift+끌기: 게인만 · 휠: Q · 더블클릭: 밴드 초기화</span><button id="bsReset" class="btn sm">이 밴드 초기화</button></div>
+      <div id="kBF"></div><div id="kBQ"></div><span class="sep"></span><div id="kAmt"></div>
+    </div>
+    <div class="krow" id="eqKnobs"></div>
+    <div class="row"><label for="hpf">하이패스(로우컷)</label>
+      <select id="hpf"><option value="0">끄기</option><option value="20">20 Hz</option><option value="25">25 Hz</option><option value="30" selected>30 Hz (권장)</option><option value="35">35 Hz</option><option value="40">40 Hz</option><option value="60">60 Hz</option><option value="80">80 Hz</option></select>
+      <span class="note" style="margin:0">24 dB/oct · 귀에 거의 안 들리는 초저역을 걷어내 리미터 부담을 줄입니다. 808·서브베이스가 중요한 곡은 20~25 Hz로.</span></div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">4</span>글루 컴프레서</h2>
+    <p class="desc">리미터 앞에서 곡 전체를 살짝 눌러 한 덩어리로 묶습니다. 압축량 1~3 dB가 적당하고, 큰 음압(−10 LUFS 이상)을 만들 때 리미터 부담을 덜어 줍니다. 0%면 꺼집니다.</p>
+    <div class="seg" id="glueSeg"></div>
+    <div class="krow"><div id="kGlue"></div><div id="kAtk"></div><div id="kRel"></div></div>
+    <div class="grbar" aria-hidden="true"><i id="grFill"></i></div>
+    <div class="note" id="grText">재생하면 실시간 압축량이 표시됩니다</div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">5</span>앞뒤 정리</h2>
+    <p class="desc">곡 앞뒤의 무음을 잘라내고 페이드 인/아웃을 넣습니다. 측정값과 저장 파일, 정밀 미리듣기에 반영됩니다(실시간 근사 재생에는 미반영). 잘려 나가는 구간은 파형에 어둡게 표시됩니다.</p>
+    <label class="chk"><input type="checkbox" id="trim" checked> 앞뒤 무음 자동 제거 (−60 dBFS 이하, 끝에 0.3초 여유)</label>
+    <div class="krow" style="margin-top:12px"><div id="kFi"></div><div id="kFo"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">6</span>입력 · 음압<span class="tag">마지막에 적용</span></h2>
+    <p class="desc">자동 음압 맞춤은 다른 설정을 모두 끝낸 뒤 마지막에 누르세요. 처음이라면 −14 LUFS부터 들어 보는 것을 권합니다. 숫자가 0에 가까울수록 크게 들리지만 다이내믹은 줄어듭니다.</p>
+    <div class="seg" id="autoSeg"></div>
+    <div class="row" style="margin-top:0;margin-bottom:10px"><label for="customT">직접 입력</label><input id="customT" class="numin" type="number" min="-24" max="-6" step="0.5" value="-11" inputmode="decimal"><span class="note" style="margin:0">LUFS</span><button id="customGo" class="btn sm">이 값으로 맞추기</button></div>
+    <div class="krow"><div id="kInput"></div><div id="kOutput"></div></div>
+    <div class="row"><label for="ceiling">출력 상한(트루피크 실링)</label>
+      <select id="ceiling"><option value="-0.3">−0.3 dBTP</option><option value="-0.5">−0.5 dBTP</option><option value="-1" selected>−1.0 dBTP (스트리밍 권장)</option><option value="-1.5">−1.5 dBTP</option><option value="-2">−2.0 dBTP</option></select></div>
+    <div class="warnbox" id="autoWarn">자동 음압을 맞춘 뒤에 다른 설정이 바뀌었습니다. 목표값 버튼을 다시 눌러 주세요.</div>
+    <div class="warnbox" id="grWarn"></div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">7</span>저장 · 출력</h2>
+    <p class="desc">A/B로 원본과 꼭 비교하세요. 마스터링이 언제나 소리를 좋게 만드는 것은 아닙니다.</p>
+    <div class="row"><label for="fmt">출력 형식</label>
+      <select id="fmt"><option value="16-44100">WAV 16bit / 44.1 kHz (CD·유통 표준)</option><option value="24-44100">WAV 24bit / 44.1 kHz</option><option value="16-48000">WAV 16bit / 48 kHz</option><option value="24-48000" selected>WAV 24bit / 48 kHz</option></select></div>
+    <div class="row"><button id="export" class="btn pri" disabled>마스터 WAV 저장</button></div>
+    <div class="prog"><i id="progBar"></i></div>
+    <div class="row">
+      <button id="sSave" class="btn sm">현재 설정 저장</button>
+      <button id="sLoad" class="btn sm">저장한 설정 불러오기</button>
+      <button id="sReset" class="btn sm">기본값 복원</button>
+      <button id="sExport" class="btn sm">설정 파일로 내보내기</button>
+      <button id="sImport" class="btn sm">설정 파일 가져오기</button>
+      <input type="file" id="sFile" accept=".json,application/json" hidden>
+    </div>
+    <p class="note">노브: 위아래로 끌기 · Shift를 누른 채 끌면 정밀 조절 · 숫자 칸에 직접 입력 · 더블클릭하면 기본값.</p>
+  </section>
+
+  <section class="panel wide" id="batch">
+    <h2><span class="n">8</span>여러 곡 일괄 처리</h2>
+    <p class="desc">앨범이나 EP처럼 여러 곡을 지금 설정(하이패스 · 테이머 · 디에서 · 폭 · EQ · 글루 · 앞뒤 정리 · 실링 · 출력 형식)으로 한꺼번에 처리합니다. 곡마다 음압을 같은 목표 LUFS에 맞추므로 곡 사이 음량이 들쭉날쭉하지 않습니다.</p>
+    <div class="bdrop" id="bdrop">여러 파일을 여기에 끌어다 놓거나 <button class="btn sm" id="bPick">파일 추가</button><input type="file" id="bFile" multiple accept=".wav,.mp3,.m4a,.aac,.flac,audio/*" hidden></div>
+    <div class="row">
+      <label for="bTarget">목표 음압</label>
+      <select id="bTarget"><option value="-14" selected>−14 LUFS · 스트리밍 표준</option><option value="-12">−12 LUFS</option><option value="-10">−10 LUFS</option><option value="-8">−8 LUFS · 크게</option></select>
+      <label class="chk"><input type="checkbox" id="bAuto" checked> 끝나는 대로 자동 저장</label>
+      <button id="bRun" class="btn pri" disabled>일괄 처리 시작</button>
+      <button id="bClear" class="btn sm">목록 비우기</button>
+    </div>
+    <div class="scroll"><table class="btab"><thead><tr><th>파일</th><th class="num">길이</th><th class="num">원본</th><th class="num">결과</th><th class="num">트루피크</th><th class="num">리미터 감소</th><th>상태</th><th></th></tr></thead><tbody id="bBody"></tbody></table></div>
+    <div class="album" id="album"></div>
+    <p class="note">곡마다 따로 계산하므로 한 곡에 수십 초 걸릴 수 있습니다. 브라우저가 여러 파일 다운로드를 허용할지 물으면 ‘허용’을 눌러 주세요.</p>
+  </section>
+</div>
+</main>
+<footer>마스터링은 믹스의 근본 문제(보컬과 반주의 균형 붕괴, 잘못 생성된 보컬)를 고치지 못합니다. 그런 곡은 스템 분리 후 개별 믹싱이 더 적절합니다.</footer>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const dbToLin = d => Math.pow(10, d / 20);
+const linToDb = l => 20 * Math.log10(Math.max(l, 1e-12));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const tick = () => new Promise(r => setTimeout(r, 0));
+const fmtT = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
+const sgn = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+
+const XO = 4000;
+const BANDS = [
+  { f: 60, type: 'lowshelf', q: 0.7, label: '60 Hz' },
+  { f: 150, type: 'peaking', q: 0.9, label: '150 Hz' },
+  { f: 400, type: 'peaking', q: 0.9, label: '400 Hz' },
+  { f: 1000, type: 'peaking', q: 0.9, label: '1 kHz' },
+  { f: 2500, type: 'peaking', q: 0.9, label: '2.5 kHz' },
+  { f: 6000, type: 'peaking', q: 0.9, label: '6 kHz' },
+  { f: 12000, type: 'highshelf', q: 0.7, label: '12 kHz' }
+];
+const PRESETS = [
+  { id: 'natural', name: '내추럴', eq: [0, 0, 0, 0, 0, 0, 0], d: '원본 음색을 그대로 두고 음압과 테이머만 사용합니다.' },
+  { id: 'warm', name: '웜', eq: [2, 1.5, 0.5, 0, -1, -2, -2.5], d: '따뜻하고 부드러운 음색. 피아노·오르간·앰비언트 패드 중심 곡에 먼저 비교해 보세요.' },
+  { id: 'punch', name: '펀치', eq: [3, 1, -1.5, 0, 1.5, 1, 0], d: '킥과 스네어의 타격감을 살리고 중저역 뭉침을 덜어냅니다. 밴드 사운드 후렴에 어울립니다.' },
+  { id: 'bright', name: '브라이트', eq: [0, 0, -0.5, 0, 1, 2, 3], d: '선명하고 밝게. 먹먹한 곡에 쓰되 테이머와 함께 고역 거칠기를 확인하세요.' },
+  { id: 'vocal', name: '보컬 선명', eq: [-1, -1, -1.5, 1, 2, 1, 0.5], d: '보컬이 반주에 묻힐 때 앞으로 끌어냅니다.' },
+  { id: 'bass', name: '딥 베이스', eq: [4, 2, -1, 0, 0, 0, 0], d: '저역을 두툼하게. 힙합·EDM에 적합하고, 작은 스피커에서도 확인하세요.' },
+  { id: 'smooth', name: '스무스', eq: [1, 0.5, 0, 0, -1.5, -2.5, -1.5], d: '귀를 찌르는 중고역을 눌러 오래 들어도 편안하게 만듭니다.' },
+  { id: 'air', name: '에어', eq: [0, 0, 0, 0, 0, 1.5, 3.5], d: '맨 위 고역에 공기감을 더해 열린 느낌을 줍니다.' },
+  { id: 'vintage', name: '빈티지', eq: [1, 2, 1, 0, -1, -3, -5], d: '고역을 깎고 중저역을 채운 테이프·LP 느낌.' },
+  { id: 'ballad', name: '감성 발라드', eq: [1.5, 1, -0.5, 0.5, 1, -0.5, 1.5], d: '보컬의 숨소리와 고음의 투명함은 살리고 바닥은 따뜻하게. 여성 보컬 발라드·인디 록에.' }
+];
+const DEF = { input: 0, output: 0, hpf: 30, tamer: 0, deess: 0, deessF: 6500, eq: [0, 0, 0, 0, 0, 0, 0], preset: 'natural', width: 100, bassMono: true, glue: 0, glueRatio: 2, glueAtk: 30, glueRel: 200, trim: true, fadeIn: 0, fadeOut: 0, ceiling: -1, target: null, fmt: '24-48000' };
+BANDS.forEach(b => { b.lo = b.type === 'lowshelf' ? 20 : b.type === 'highshelf' ? 1500 : 30; b.hi = b.type === 'lowshelf' ? 500 : b.type === 'highshelf' ? 20000 : 16000; });
+DEF.eqF = BANDS.map(b => b.f); DEF.eqQ = BANDS.map(b => b.q); DEF.eqAmt = 100;
+let S = JSON.parse(JSON.stringify(DEF));
+let selBand = 3, eqBypass = false;
+const fmtF = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2).replace(/\.?0+$/, '') + ' kHz' : Math.round(v) + ' Hz';
+const round3 = v => { const p = Math.pow(10, Math.floor(Math.log10(v)) - 2); return Math.round(v / p) * p; };
+const TYPE_KO = { lowshelf: '로우쉘프', peaking: '피킹(벨)', highshelf: '하이쉘프' };
+function setEqNodes(nodes, st) {
+  const a = (st.eqAmt === undefined ? 100 : st.eqAmt) / 100;
+  nodes.forEach((e, i) => { e.frequency.value = st.eqF[i]; if (BANDS[i].type === 'peaking') e.Q.value = st.eqQ[i]; e.gain.value = st.eq[i] * a; });
+}
+let autoHash = null;
+
+/* ---------- audio graph ---------- */
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+// Web Audio reads lowpass/highpass Q in dB (bandpass/peaking Q stay linear), so linear Q (0.7071 = Butterworth) is converted.
+const biq = (c, type, f, q = 0.7071, g = 0) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = /^(low|high)pass$/.test(type) ? 20 * Math.log10(q) : q; b.gain.value = g; return b; };
+const gn = (c, v = 1) => { const g = c.createGain(); g.gain.value = v; return g; };
+const tamerP = a => { a /= 100; return { thr: -16 - 26 * a, ratio: 1 + 5 * a, knee: 6, attack: 0.002, release: 0.09 }; };
+const glueP = st => ({ thr: -3 - 21 * st.glue / 100, ratio: st.glue > 0 ? st.glueRatio : 1, knee: 6, attack: st.glueAtk / 1000, release: st.glueRel / 1000 });
+const deP = a => { a /= 100; return { thr: -14 - 26 * a, ratio: a > 0 ? 2 + 6 * a : 1, knee: 4, attack: 0.001, release: 0.06 }; };
+const limP = ceil => ({ thr: ceil - 0.5, ratio: 20, knee: 0, attack: 0.0005, release: 0.06 });
+const setComp = (c, p) => { c.threshold.value = p.thr; c.knee.value = p.knee; c.ratio.value = p.ratio; c.attack.value = p.attack; c.release.value = p.release; };
+
+// Browser compressors add hidden make-up gain and a short look-ahead delay; measure both once per setting.
+const calCache = new Map();
+async function calComp(p, sr = 44100) {
+  const key = JSON.stringify(p) + '@' + sr;
+  if (calCache.has(key)) return calCache.get(key);
+  const len = Math.round(sr * 0.5), at = Math.round(sr * 0.4);
+  const oc = new OfflineAudioContext(1, len, sr);
+  const b = oc.createBuffer(1, len, sr); b.getChannelData(0)[at] = 1e-4;
+  const s = oc.createBufferSource(); s.buffer = b;
+  const c = oc.createDynamicsCompressor(); setComp(c, p);
+  s.connect(c); c.connect(oc.destination); s.start();
+  const o = (await oc.startRendering()).getChannelData(0);
+  let mi = at, mv = 0;
+  for (let i = at; i < len; i++) { const v = Math.abs(o[i]); if (v > mv) { mv = v; mi = i; } }
+  const r = { lat: (mi - at) / sr, gain: mv > 0 ? mv / 1e-4 : 1 };
+  calCache.set(key, r);
+  return r;
+}
+
+function buildChain(c) {
+  const n = { in: gn(c) };
+  // 4th-order Butterworth high-pass (24 dB/oct) at the very front
+  n.hpA = biq(c, 'highpass', 30, 0.5412); n.hpB = biq(c, 'highpass', 30, 1.3066);
+  n.in.connect(n.hpA); n.hpA.connect(n.hpB);
+  n.lp1 = biq(c, 'lowpass', XO); n.lp2 = biq(c, 'lowpass', XO);
+  n.hp1 = biq(c, 'highpass', XO); n.hp2 = biq(c, 'highpass', XO);
+  n.dly = c.createDelay(0.1);
+  n.comp = c.createDynamicsCompressor(); n.trim = gn(c); n.tsum = gn(c);
+  n.tPeak = biq(c, 'peaking', 7500, 0.9); n.tShelf = biq(c, 'highshelf', 12000);
+  n.hpB.connect(n.lp1); n.lp1.connect(n.lp2); n.lp2.connect(n.dly); n.dly.connect(n.tsum);
+  n.hpB.connect(n.hp1); n.hp1.connect(n.hp2); n.hp2.connect(n.comp); n.comp.connect(n.trim); n.trim.connect(n.tsum);
+  n.tsum.connect(n.tPeak); n.tPeak.connect(n.tShelf);
+  n.eq = BANDS.map(b => biq(c, b.type, b.f, b.q));
+  let prev = n.tShelf; for (const e of n.eq) { prev.connect(e); prev = e; }
+  // split-band de-esser: out = delay(x - BP(x)) + comp(BP(x)); transparent when it is not reducing
+  n.dsBp = biq(c, 'bandpass', 6500, 1.2); n.dsNeg = gn(c, -1); n.dsSub = gn(c); n.dsDly = c.createDelay(0.1);
+  n.ds = c.createDynamicsCompressor(); n.dsTrim = gn(c); n.dsSum = gn(c);
+  prev.connect(n.dsSub); prev.connect(n.dsBp); n.dsBp.connect(n.dsNeg); n.dsNeg.connect(n.dsSub);
+  n.dsSub.connect(n.dsDly); n.dsDly.connect(n.dsSum);
+  n.dsBp.connect(n.ds); n.ds.connect(n.dsTrim); n.dsTrim.connect(n.dsSum);
+  n.split = c.createChannelSplitter(2); n.dsSum.connect(n.split);
+  n.mid = gn(c, 0.5); n.split.connect(n.mid, 0); n.split.connect(n.mid, 1);
+  n.sL = gn(c, 0.5); n.sR = gn(c, -0.5); n.split.connect(n.sL, 0); n.split.connect(n.sR, 1);
+  n.side = gn(c); n.sL.connect(n.side); n.sR.connect(n.side);
+  // bass protection: Linkwitz-Riley 4 split of the side at 120 Hz (LP4 + HP4 sums flat), widen only the upper band.
+  // Without protection, or at 100% or narrower, the side is simply scaled, so 100% is exactly the original.
+  n.sLp1 = biq(c, 'lowpass', 120); n.sLp2 = biq(c, 'lowpass', 120); n.sHp1 = biq(c, 'highpass', 120); n.sHp2 = biq(c, 'highpass', 120);
+  n.side.connect(n.sLp1); n.sLp1.connect(n.sLp2); n.side.connect(n.sHp1); n.sHp1.connect(n.sHp2);
+  n.sA = gn(c); n.sLo = gn(c, 0); n.sHi = gn(c, 0); n.side.connect(n.sA); n.sLp2.connect(n.sLo); n.sHp2.connect(n.sHi);
+  n.sW = gn(c); n.sA.connect(n.sW); n.sLo.connect(n.sW); n.sHi.connect(n.sW); n.sInv = gn(c, -1); n.sW.connect(n.sInv);
+  n.oL = gn(c); n.oR = gn(c);
+  n.mid.connect(n.oL); n.mid.connect(n.oR); n.sW.connect(n.oL); n.sInv.connect(n.oR);
+  n.merge = c.createChannelMerger(2); n.oL.connect(n.merge, 0, 0); n.oR.connect(n.merge, 0, 1);
+  n.glue = c.createDynamicsCompressor(); n.glueTrim = gn(c);
+  n.merge.connect(n.glue); n.glue.connect(n.glueTrim); n.out = n.glueTrim;
+  n.update = (st, cal, gcal, dcal) => {
+    n.hpA.frequency.value = n.hpB.frequency.value = st.hpf > 0 ? st.hpf : 5;
+    setComp(n.ds, deP(st.deess)); n.dsTrim.gain.value = 1 / dcal.gain; n.dsDly.delayTime.value = dcal.lat;
+    n.dsBp.frequency.value = st.deessF;
+    setComp(n.glue, glueP(st)); n.glueTrim.gain.value = 1 / gcal.gain;
+    n.in.gain.value = dbToLin(st.input);
+    setComp(n.comp, tamerP(st.tamer));
+    n.trim.gain.value = 1 / cal.gain;
+    n.dly.delayTime.value = cal.lat;
+    const a = st.tamer / 100;
+    n.tPeak.gain.value = -2.5 * a; n.tShelf.gain.value = -2 * a;
+    setEqNodes(n.eq, st);
+    const w = st.width / 100, keepLow = st.bassMono && w > 1;
+    n.sA.gain.value = keepLow ? 0 : w; n.sLo.gain.value = keepLow ? 1 : 0; n.sHi.gain.value = keepLow ? w : 0;
+  };
+  return n;
+}
+
+const chain = buildChain(ctx);
+const outG = gn(ctx), lim = ctx.createDynamicsCompressor(), limTrim = gn(ctx), clip = ctx.createWaveShaper();
+const bMatch = gn(ctx), bComp = gn(ctx), bG = gn(ctx), aG = gn(ctx, 0), aIn = gn(ctx), master = gn(ctx);
+clip.oversample = '4x';
+chain.out.connect(outG); outG.connect(lim); lim.connect(limTrim); limTrim.connect(clip); clip.connect(bMatch); bMatch.connect(bComp); bComp.connect(bG); bG.connect(master);
+const aDly = ctx.createDelay(0.1), aNorm = gn(ctx);
+aIn.connect(aDly); aDly.connect(aNorm); aNorm.connect(aG); aG.connect(master);
+// monitor: stereo or mono fold-down (0.5·(L+R)); listening only, meters read before this
+const monSt = gn(ctx), monMo = gn(ctx, 0);
+monMo.channelCount = 1; monMo.channelCountMode = 'explicit'; monMo.channelInterpretation = 'speakers';
+master.connect(monSt); monSt.connect(ctx.destination); master.connect(monMo); monMo.connect(ctx.destination);
+const cSp = ctx.createChannelSplitter(2), anCL = ctx.createAnalyser(), anCR = ctx.createAnalyser();
+anCL.fftSize = anCR.fftSize = 4096; master.connect(cSp); cSp.connect(anCL, 0); cSp.connect(anCR, 1);
+const cL = new Float32Array(4096), cR = new Float32Array(4096);
+let rtLat = 0, monoOn = false, corrS = 0;
+// live meter (approximate K-weighting)
+const mK1 = biq(ctx, 'highshelf', 1682, 0.707, 4), mK2 = biq(ctx, 'highpass', 38, 0.5);
+const mSp = ctx.createChannelSplitter(2), anL = ctx.createAnalyser(), anR = ctx.createAnalyser();
+anL.fftSize = anR.fftSize = 16384;
+master.connect(mK1); mK1.connect(mK2); mK2.connect(mSp); mSp.connect(anL, 0); mSp.connect(anR, 1);
+const tdL = new Float32Array(anL.fftSize), tdR = new Float32Array(anR.fftSize);
+// spectrum taps: A = original, B = master (after loudness match), both always analysed
+const SPEC_N = 8192, anA = ctx.createAnalyser(), anB = ctx.createAnalyser();
+anA.fftSize = anB.fftSize = SPEC_N; anA.smoothingTimeConstant = anB.smoothingTimeConstant = 0.82;
+aIn.connect(anA); bComp.connect(anB);
+const spBin = new Float32Array(SPEC_N / 2);
+// unconnected copies of the EQ/HPF used only to draw curves and estimate bypass loudness
+const disp = { eq: BANDS.map(b => biq(ctx, b.type, b.f, b.q)), hpA: biq(ctx, 'highpass', 30, 0.5412), hpB: biq(ctx, 'highpass', 30, 1.3066) };
+function syncDisp() { setEqNodes(disp.eq, S); disp.hpA.frequency.value = disp.hpB.frequency.value = S.hpf > 0 ? S.hpf : 5; }
+
+function setClip(ceil) {
+  const c = dbToLin(ceil), k = 0.9 * c, N = 4096, cv = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 2 - 1, ax = Math.abs(x); cv[i] = Math.sign(x) * (ax < k ? ax : k + (c - k) * Math.tanh((ax - k) / (c - k))); }
+  clip.curve = cv;
+}
+
+async function applyRealtime() {
+  const sr = ctx.sampleRate, cT = await calComp(tamerP(S.tamer), sr), cG = await calComp(glueP(S), sr), cD = await calComp(deP(S.deess), sr);
+  chain.update(S, cT, cG, cD);
+  rtLat = cT.lat + cG.lat + cD.lat;
+  outG.gain.value = dbToLin(S.output);
+  const lp = limP(S.ceiling); setComp(lim, lp);
+  limTrim.gain.value = 1 / (await calComp(lp, sr)).gain;
+  setClip(S.ceiling);
+  if (eqBypass) chain.eq.forEach(e => { e.gain.value = 0; });
+  bComp.gain.setTargetAtTime(eqBypass ? dbToLin(eqLoudDb()) : 1, ctx.currentTime, 0.02);
+  applyMatch();
+}
+
+/* ---------- offline DSP ---------- */
+function kCoefs(sr) {
+  let f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196;
+  let K = Math.tan(Math.PI * f0 / sr), Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416), a0 = 1 + K / Q + K * K;
+  const s = { b0: (Vh + Vb * K / Q + K * K) / a0, b1: 2 * (K * K - Vh) / a0, b2: (Vh - Vb * K / Q + K * K) / a0, a1: 2 * (K * K - 1) / a0, a2: (1 - K / Q + K * K) / a0 };
+  f0 = 38.13547087602444; Q = 0.5003270373238773; K = Math.tan(Math.PI * f0 / sr); a0 = 1 + K / Q + K * K;
+  return [s, { a1: 2 * (K * K - 1) / a0, a2: (1 - K / Q + K * K) / a0 }];
+}
+// ITU-R BS.1770-4 integrated loudness with gating, plus 3 s short-term curve
+function loudness(chs, sr) {
+  const [s, h] = kCoefs(sr), n = chs[0].length, step = Math.round(sr * 0.1), nb = Math.floor(n / step);
+  const sub = new Float64Array(Math.max(nb, 1));
+  let peak = 0;
+  for (const x of chs) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, w1 = 0, w2 = 0, acc = 0, bi = 0, cnt = 0;
+    for (let i = 0; i < n; i++) {
+      const v = x[i], av = v < 0 ? -v : v; if (av > peak) peak = av;
+      const y = s.b0 * v + s.b1 * x1 + s.b2 * x2 - s.a1 * y1 - s.a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y;
+      const w = y - 2 * u1 + u2 - h.a1 * w1 - h.a2 * w2; u2 = u1; u1 = y; w2 = w1; w1 = w;
+      acc += w * w;
+      if (++cnt === step) { if (bi < nb) sub[bi] += acc; bi++; acc = 0; cnt = 0; }
+    }
+  }
+  const absT = Math.pow(10, (-70 + 0.691) / 10), bl = [];
+  for (let j = 3; j < nb; j++) bl.push((sub[j - 3] + sub[j - 2] + sub[j - 1] + sub[j]) / (4 * step));
+  let I = -Infinity, sm = 0, c = 0;
+  for (const z of bl) if (z > absT) { sm += z; c++; }
+  if (c) { const rel = (sm / c) * 0.1; let s2 = 0, c2 = 0; for (const z of bl) if (z > absT && z > rel) { s2 += z; c2++; } if (c2) I = -0.691 + 10 * Math.log10(s2 / c2); }
+  const st = new Float32Array(nb); let run = 0;
+  for (let j = 0; j < nb; j++) { run += sub[j]; if (j >= 30) run -= sub[j - 30]; const k = Math.min(j + 1, 30); st[j] = Math.max(-70, -0.691 + 10 * Math.log10(run / (k * step) + 1e-20)); }
+  return { I, peak: linToDb(peak), st };
+}
+// True peak. A short 4x interpolator (32 taps) builds the per-sample envelope the limiter works from;
+// tpTrue re-checks every near-maximum spot with a long 8x interpolator (128 taps) for an accurate reading.
+const kern = (f, H) => { const c = new Float32Array(2 * H); let sum = 0; for (let k = 0; k < 2 * H; k++) { const x = (k - H + 1) - f, w = 0.5 + 0.5 * Math.cos(Math.PI * x / H); c[k] = (Math.sin(Math.PI * x) / (Math.PI * x)) * w; sum += c[k]; } for (let k = 0; k < c.length; k++) c[k] /= sum; return c; };
+const TP_H = 16, TP_CO = [0.25, 0.5, 0.75].map(f => kern(f, TP_H));
+const TL_H = 64, TL_CO = [1, 2, 3, 4, 5, 6, 7].map(j => kern(j / 8, TL_H));
+function tpTrue(L, R) {
+  const n = L.length, H = TP_H, c0 = TP_CO[0], c1 = TP_CO[1], c2 = TP_CO[2];
+  let best = 0;
+  for (const x of [L, R]) {
+    for (let i = 0; i < n; i++) {
+      let p = x[i] < 0 ? -x[i] : x[i];
+      if (i >= H - 1 && i + H < n) {
+        let a = 0, b = 0, d = 0; const o = i - H + 1;
+        for (let k = 0; k < 2 * H; k++) { const v = x[o + k]; a += c0[k] * v; b += c1[k] * v; d += c2[k] * v; }
+        p = Math.max(p, Math.abs(a), Math.abs(b), Math.abs(d));
+      }
+      if (p > best * 0.85 && i >= TL_H - 1 && i + TL_H < n) {
+        const o = i - TL_H + 1;
+        for (const c of TL_CO) { let a = 0; for (let k = 0; k < 2 * TL_H; k++) a += c[k] * x[o + k]; if (Math.abs(a) > p) p = Math.abs(a); }
+      }
+      if (p > best) best = p;
+    }
+  }
+  return best;
+}
+function tpScan(L, R, env) {
+  const n = L.length, H = TP_H, c0 = TP_CO[0], c1 = TP_CO[1], c2 = TP_CO[2], H2 = 2 * H;
+  let mx = 0;
+  for (const x of [L, R]) {
+    for (let i = 0; i < n; i++) {
+      let p = x[i] < 0 ? -x[i] : x[i];
+      if (i >= H - 1 && i + H < n) {
+        let a = 0, b = 0, d = 0; const o = i - H + 1;
+        for (let k = 0; k < H2; k++) { const v = x[o + k]; a += c0[k] * v; b += c1[k] * v; d += c2[k] * v; }
+        if (a < 0) a = -a; if (b < 0) b = -b; if (d < 0) d = -d;
+        if (a > p) p = a; if (b > p) p = b; if (d > p) p = d;
+      }
+      if (env && p > env[i]) env[i] = p;
+      if (p > mx) mx = p;
+    }
+  }
+  return mx;
+}
+// Look-ahead brick-wall limiter. With env (true-peak envelope) it limits inter-sample peaks too.
+function limit(L, R, g, ceil, sr, env) {
+  const n = L.length, la = Math.max(1, Math.round(0.0015 * sr)), rel = 1 - Math.exp(-1 / (0.08 * sr));
+  const e = new Float32Array(n), m = new Float32Array(n), oL = new Float32Array(n), oR = new Float32Array(n);
+  let prev = 1;
+  for (let i = 0; i < n; i++) {
+    const a = (env ? Math.max(env[i], i ? env[i - 1] : 0) : Math.max(Math.abs(L[i]), Math.abs(R[i]))) * g, req = a > ceil ? ceil / a : 1;
+    let v = prev + (1 - prev) * rel; if (req < v) v = req; e[i] = v; prev = v;
+  }
+  const dq = new Int32Array(n); let hd = 0, tl = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    while (tl > hd && e[dq[tl - 1]] >= e[i]) tl--;
+    dq[tl++] = i;
+    while (dq[hd] > i + la - 1) hd++;
+    m[i] = e[dq[hd]];
+  }
+  let sum = 0, minG = 1;
+  for (let i = 0; i < n; i++) {
+    sum += m[i]; if (i >= la) sum -= m[i - la];
+    const cnt = Math.min(i + 1, la);
+    let sg = (sum + (la - cnt)) / la; if (sg > m[i] && i < la) sg = m[i];
+    if (sg < minG) minG = sg;
+    let l = L[i] * g * sg, r = R[i] * g * sg;
+    oL[i] = l > ceil ? ceil : l < -ceil ? -ceil : l;
+    oR[i] = r > ceil ? ceil : r < -ceil ? -ceil : r;
+  }
+  return { L: oL, R: oR, gr: -linToDb(minG) };
+}
+
+// Trim leading/trailing silence and apply equal-power fades (in place on the limiter output).
+function post(L, R, sr, st) {
+  const n = L.length; let a = 0, b = n;
+  if (st.trim) {
+    const th = dbToLin(-60);
+    while (a < n && Math.abs(L[a]) < th && Math.abs(R[a]) < th) a++;
+    while (b > a && Math.abs(L[b - 1]) < th && Math.abs(R[b - 1]) < th) b--;
+    a = Math.max(0, a - Math.round(0.005 * sr)); b = Math.min(n, b + Math.round(0.3 * sr));
+    if (b - a < sr) { a = 0; b = n; }
+  }
+  const oL = L.subarray(a, b), oR = R.subarray(a, b), m = b - a;
+  const fi = Math.min(m >> 1, Math.round(st.fadeIn * sr)), fo = Math.min(m >> 1, Math.round(st.fadeOut * sr));
+  for (let k = 0; k < fi; k++) { const w = Math.sin(Math.PI / 2 * k / fi); oL[k] *= w * w; oR[k] *= w * w; }
+  for (let k = 0; k < fo; k++) { const w = Math.sin(Math.PI / 2 * k / fo), j = m - 1 - k; oL[j] *= w * w; oR[j] *= w * w; }
+  return { L: oL, R: oR, start: a / sr, end: b / sr };
+}
+// Full mastering pass on a pre-limiter render. With wantTp, re-limits until the true peak sits at the ceiling.
+function finish(pre, gDb, st, sr, wantTp) {
+  // 0.1 dB of headroom covers the remaining error of the true-peak estimate.
+  let ceil = st.ceiling - 0.1, r, p, tp = null;
+  for (let k = 0; k < 4; k++) {
+    r = limit(pre.L, pre.R, dbToLin(gDb), dbToLin(ceil), sr, pre.env);
+    p = post(r.L, r.R, sr, st);
+    if (!wantTp) break;
+    tp = linToDb(tpTrue(p.L, p.R));
+    if (tp <= st.ceiling - 0.1) break;
+    ceil -= (tp - st.ceiling) + 0.15;
+  }
+  return { fullL: r.L, fullR: r.R, L: p.L, R: p.R, start: p.start, end: p.end, gr: r.gr, tp, ...loudness([p.L, p.R], sr) };
+}
+// Find the output gain that lands the finished master on the target LUFS (secant search).
+async function solve(pre, st, sr, target, onStep) {
+  const base = loudness([pre.L, pre.R], sr).I;
+  let g = isFinite(base) ? target - base : 0, gm = g, pts = [];
+  for (let k = 0; k < 8; k++) {
+    g = clamp(g, -12, 30); gm = g;
+    const m = finish(pre, g, st, sr, false); await tick();
+    pts.push([g, m.I]); if (onStep) onStep(m.I);
+    const err = target - m.I;
+    if (!isFinite(err) || Math.abs(err) < 0.05) break;
+    if (pts.length >= 2) { const [g0, i0] = pts[pts.length - 2], sl = (m.I - i0) / (g - g0 || 1e-6); g += sl > 0.05 ? err / sl : err * 2; }
+    else g += err;
+  }
+  await tick();
+  let res = finish(pre, gm, st, sr, true);
+  // the true-peak pass can pull loudness down slightly; nudge once more if it did
+  for (let k = 0; k < 2 && isFinite(res.I) && Math.abs(target - res.I) > 0.05; k++) { gm = clamp(gm + (target - res.I) * 1.2, -12, 30); await tick(); res = finish(pre, gm, st, sr, true); }
+  return { g: gm, res };
+}
+const buildLatency = (cal, gcal, dcal) => cal.lat + dcal.lat + gcal.lat;
+async function renderOff(b, st, sr) {
+  const cal = await calComp(tamerP(st.tamer), sr), gcal = await calComp(glueP(st), sr), dcal = await calComp(deP(st.deess), sr);
+  const n = Math.ceil(b.duration * sr), D = Math.round(buildLatency(cal, gcal, dcal) * sr);
+  const oc = new OfflineAudioContext(2, n + D, sr);
+  const s0 = oc.createBufferSource(); s0.buffer = b;
+  const ch = buildChain(oc); ch.update(st, cal, gcal, dcal);
+  s0.connect(ch.in); ch.out.connect(oc.destination); s0.start();
+  const r = await oc.startRendering();
+  // drop the chain's fixed delay so the master lines up with the original sample-for-sample
+  const L = r.getChannelData(0).subarray(D, D + n), R = r.getChannelData(1).subarray(D, D + n), env = new Float32Array(n);
+  await tick(); tpScan(L, R, env);
+  return { L, R, env };
+}
+function toStereo(b) {
+  if (b.numberOfChannels >= 2) return b;
+  const s2 = ctx.createBuffer(2, b.length, b.sampleRate); s2.copyToChannel(b.getChannelData(0), 0); s2.copyToChannel(b.getChannelData(0), 1); return s2;
+}
+function dl(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- state ---------- */
+let buf = null, fileName = '', origLd = null, origPk = null, proc = null, procPk = null;
+let preCache = null, busy = false, pending = false, measureTimer = 0;
+const preHash = () => JSON.stringify([S.input, S.hpf, S.deess, S.deessF, S.tamer, S.eq, S.eqF, S.eqQ, S.eqAmt, S.width, S.bassMono, S.glue, S.glueRatio, S.glueAtk, S.glueRel]);
+const autoKey = () => preHash() + '|' + [S.trim, S.fadeIn, S.fadeOut, S.ceiling];
+const fullHash = () => autoKey() + '|' + S.output;
+
+async function renderPre(sr) {
+  const key = preHash() + '@' + sr;
+  if (preCache && preCache.key === key) return preCache;
+  preCache = null;
+  preCache = { key, sr, ...(await renderOff(buf, S, sr)) };
+  return preCache;
+}
+
+function peaks(L, R, N = 1800) {
+  const n = L.length, out = new Float32Array(N * 2);
+  for (let b = 0; b < N; b++) {
+    const a = Math.floor(b * n / N), z = Math.max(a + 1, Math.floor((b + 1) * n / N));
+    let mn = 0, mx = 0;
+    for (let i = a; i < z && i < n; i += 2) { const v = (L[i] + R[i]) * 0.5; if (v < mn) mn = v; if (v > mx) mx = v; }
+    out[b * 2] = mn; out[b * 2 + 1] = mx;
+  }
+  return out;
+}
+
+async function measure() {
+  if (!buf) return;
+  if (busy) { pending = true; return; }
+  busy = true;
+  try {
+    status('결과 측정 중…');
+    const hash = fullHash();
+    const pre = await renderPre(buf.sampleRate); await tick();
+    proc = { hash, ...finish(pre, S.output, S, buf.sampleRate, true) }; await tick();
+    proc.mono = monoInfo(proc.L, proc.R, buf.sampleRate);
+    procPk = peaks(proc.fullL, proc.fullR); procReady();
+    showReadouts(); drawWave(); drawLoud(); applyMatch();
+    status(fullHash() === hash ? '측정 완료' : '설정 변경됨');
+  } catch (e) { status('측정 실패: ' + e.message); }
+  finally { busy = false; if (pending) { pending = false; measure(); } }
+}
+function scheduleMeasure() { clearTimeout(measureTimer); setMode(); if (buf) { status('설정 변경됨 — 곧 다시 측정합니다'); measureTimer = setTimeout(measure, 900); } }
+
+async function autoLoud(target) {
+  if (!buf) { toast('먼저 음원 파일을 불러오세요'); return; }
+  if (busy) { toast('측정이 끝난 뒤 다시 눌러 주세요'); return; }
+  busy = true; clearTimeout(measureTimer);
+  try {
+    S.target = target; renderAuto();
+    status('자동 음압 계산 중… (' + target + ' LUFS)');
+    const sr = buf.sampleRate, pre = await renderPre(sr); await tick();
+    const { g, res } = await solve(pre, S, sr, target, I => status('자동 음압 계산 중… ' + I.toFixed(1) + ' LUFS'));
+    S.output = Math.round(g * 1000) / 1000;
+    autoHash = autoKey();
+    proc = { hash: fullHash(), ...res }; proc.mono = monoInfo(res.L, res.R, sr);
+    procPk = peaks(res.fullL, res.fullR); procReady();
+    await applyRealtime(); renderAll(); showReadouts(); drawWave(); drawLoud();
+    status('자동 음압 적용: ' + proc.I.toFixed(1) + ' LUFS');
+  } catch (e) { status('계산 실패: ' + e.message); }
+  finally { busy = false; }
+}
+
+function showReadouts() {
+  $('#rOrig').textContent = origLd && isFinite(origLd.I) ? origLd.I.toFixed(1) : '—';
+  const fresh = proc && proc.hash === fullHash();
+  $('#rProc').textContent = proc && isFinite(proc.I) ? proc.I.toFixed(1) : '—';
+  $('#rPeak').textContent = proc && proc.tp !== null ? proc.tp.toFixed(1) : '—';
+  $('#rGr').textContent = proc ? proc.gr.toFixed(1) : '—';
+  ['#rProc', '#rPeak', '#rGr'].forEach(s => { $(s).style.opacity = fresh ? 1 : 0.45; });
+  const gw = $('#grWarn');
+  if (proc && proc.gr > 6) { gw.textContent = '리미터가 최대 ' + proc.gr.toFixed(1) + ' dB까지 누르고 있습니다. 음압은 크지만 다이내믹이 많이 줄었으니 A/B로 꼭 비교해 보세요.'; gw.classList.add('show'); }
+  else gw.classList.remove('show');
+  const mi = $('#monoInfo');
+  if (origMono) {
+    const pm = proc && proc.mono, f = m => '모노 시 ' + sgn(m.drop) + ' dB · 상관 ' + sgn(m.corr, 2);
+    mi.textContent = '모노 호환 — 원본: ' + f(origMono) + (pm ? '  →  마스터: ' + f(pm) : '') + (pm && (pm.drop < -3 || pm.corr < 0.2) ? '  ⚠ 모노 스피커·블루투스 한쪽 재생에서 소리가 얇아질 수 있습니다. 스테레오 폭을 줄여 보세요.' : '');
+    mi.classList.toggle('bad', !!(pm && (pm.drop < -3 || pm.corr < 0.2)));
+  } else mi.textContent = '';
+  $('#autoWarn').classList.toggle('show', S.target !== null && autoHash !== null && autoHash !== autoKey());
+}
+function applyMatch() {
+  const okB = proc && isFinite(proc.I), okA = origLd && isFinite(origLd.I), nt = +$('#norm').value;
+  let gb = 0, ga = 0;
+  if (nt) { if (okB) gb = Math.min(0, nt - proc.I); if (okA) ga = Math.min(0, nt - origLd.I); }
+  else if ($('#match').checked && okA && okB) gb = origLd.I - proc.I;
+  bMatch.gain.setTargetAtTime(dbToLin(gb), ctx.currentTime, 0.02);
+  aNorm.gain.setTargetAtTime(dbToLin(ga), ctx.currentTime, 0.02);
+  $('#match').disabled = !!nt;
+  $('#normNote').textContent = nt ? (okB ? '원본 ' + sgn(ga) + ' dB · 마스터 ' + sgn(gb) + ' dB로 낮춰 재생 (더 작은 곡은 그대로)' : '측정이 끝나면 적용됩니다') : '';
+}
+function setMono(v) {
+  monoOn = v;
+  monSt.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.012); monMo.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.012);
+  const b = $('#monoBtn'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); b.textContent = v ? '모노로 듣는 중 (M)' : '모노로 듣기 (M)';
+}
+// mono compatibility of a stereo pair: loudness change when folded to mono, and average L/R correlation
+function monoInfo(L, R, sr) {
+  const n = L.length, M = new Float32Array(n); let lr = 0, ll = 0, rr = 0;
+  for (let i = 0; i < n; i++) { const l = L[i], r = R[i]; M[i] = (l + r) * 0.5; lr += l * r; ll += l * l; rr += r * r; }
+  return { drop: loudness([M, M], sr).I - loudness([L, R], sr).I, corr: lr / Math.sqrt(ll * rr + 1e-30) };
+}
+let origMono = null;
+
+/* ---------- transport ---------- */
+let src = null, src2 = null, procBuf = null, precNow = false, playing = false, startedAt = 0, offset = 0, ab = 'B', token = 0;
+const ICON_PLAY = '<svg viewBox="0 0 20 20"><path d="M6 3.5v13l11-6.5z" fill="currentColor"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 20 20"><path d="M5 3h3.5v14H5zM11.5 3H15v14h-3.5z" fill="currentColor"/></svg>';
+$('#play').innerHTML = ICON_PLAY;
+const pos = () => playing ? Math.min(buf.duration, ctx.currentTime - startedAt) : offset;
+function stopSrc() {
+  token++;
+  for (const s0 of [src, src2]) if (s0) { try { s0.stop(); } catch (e) {} s0.disconnect(); }
+  src = src2 = null;
+}
+const usePrecise = () => !eqBypass && $('#precise').checked && proc && procBuf && proc.hash === fullHash();
+function procReady() {
+  procBuf = ctx.createBuffer(2, proc.L.length, buf.sampleRate);
+  procBuf.copyToChannel(proc.L, 0); procBuf.copyToChannel(proc.R, 1);
+  if (playing && usePrecise()) play(pos());
+  setMode();
+}
+function setMode() {
+  const p = $('#pmode');
+  if (!buf) { p.textContent = ''; return; }
+  const on = playing ? precNow : usePrecise();
+  p.textContent = eqBypass ? 'EQ 바이패스 · 실시간 근사' : $('#precise').checked ? (on ? '정밀 재생' : '실시간 근사 · 측정 대기') : '실시간 근사';
+  p.classList.toggle('on', on);
+}
+async function play(at) {
+  if (!buf) return;
+  try { await ctx.resume(); } catch (e) {}
+  stopSrc();
+  at = clamp(at, 0, buf.duration - 0.01);
+  src = ctx.createBufferSource(); src.buffer = buf; src.connect(aIn);
+  const my = ++token, t0 = ctx.currentTime + 0.03;
+  precNow = usePrecise();
+  // in live mode B runs through the chain's fixed delay; delay A the same so A/B switches stay in time
+  aDly.delayTime.value = precNow ? 0 : rtLat;
+  if (precNow) {
+    // B plays the rendered master itself, aligned to the original timeline (it may be trimmed at the start)
+    src2 = ctx.createBufferSource(); src2.buffer = procBuf; src2.connect(bMatch);
+    const off = at - proc.start;
+    if (off >= 0) { if (off < procBuf.duration) src2.start(t0, off); } else src2.start(t0 - off, 0);
+  } else src.connect(chain.in);
+  src.onended = () => { if (my === token) { playing = false; offset = 0; $('#play').innerHTML = ICON_PLAY; $('#play').setAttribute('aria-label', '재생'); setMode(); } };
+  src.start(t0, at); startedAt = t0 - at; playing = true; setMode();
+  $('#play').innerHTML = ICON_PAUSE; $('#play').setAttribute('aria-label', '일시정지');
+}
+function pause() { offset = pos(); stopSrc(); playing = false; setMode(); $('#play').innerHTML = ICON_PLAY; $('#play').setAttribute('aria-label', '재생'); }
+function setAB(v) {
+  ab = v;
+  aG.gain.setTargetAtTime(v === 'A' ? 1 : 0, ctx.currentTime, 0.012);
+  bG.gain.setTargetAtTime(v === 'B' ? 1 : 0, ctx.currentTime, 0.012);
+  $('#btnA').classList.toggle('on', v === 'A'); $('#btnB').classList.toggle('on', v === 'B');
+}
+$('#play').onclick = () => playing ? pause() : play(offset);
+$('#stop').onclick = () => { stopSrc(); playing = false; offset = 0; $('#play').innerHTML = ICON_PLAY; $('#play').setAttribute('aria-label', '재생'); setMode(); };
+$('#btnA').onclick = () => setAB('A'); $('#btnB').onclick = () => setAB('B');
+$('#match').onchange = applyMatch;
+$('#norm').onchange = applyMatch;
+$('#monoBtn').onclick = () => setMono(!monoOn);
+$('#precise').onchange = () => { if (playing) play(pos()); else setMode(); };
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || !buf) return;
+  if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(offset); }
+  if (e.key === 'b' || e.key === 'B') setAB(ab === 'A' ? 'B' : 'A');
+  if (e.key === 'e' || e.key === 'E') toggleBypass();
+  if (e.key === 'm' || e.key === 'M') setMono(!monoOn);
+});
+$('#wavewrap').addEventListener('click', e => {
+  if (!buf) return;
+  const r = e.currentTarget.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * buf.duration;
+  if (playing) play(t); else offset = t;
+});
+
+/* ---------- file loading ---------- */
+const fileIn = $('#file');
+$('#pick').onclick = () => fileIn.click(); $('#pick2').onclick = () => fileIn.click();
+fileIn.onchange = () => { if (fileIn.files[0]) loadFile(fileIn.files[0]); fileIn.value = ''; };
+const drop = $('#drop');
+const zone = e => (e.target.closest && e.target.closest('#batch')) ? $('#bdrop') : drop;
+document.addEventListener('dragover', e => { e.preventDefault(); const z = zone(e); z.classList.add('over'); (z === drop ? $('#bdrop') : drop).classList.remove('over'); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) { drop.classList.remove('over'); $('#bdrop').classList.remove('over'); } });
+document.addEventListener('drop', e => {
+  e.preventDefault(); const z = zone(e); drop.classList.remove('over'); $('#bdrop').classList.remove('over');
+  const fs = [...e.dataTransfer.files]; if (!fs.length) return;
+  if (z === drop) loadFile(fs[0]); else addBatch(fs);
+});
+
+async function loadFile(f) {
+  status('불러오는 중…');
+  try {
+    const ab2 = await f.arrayBuffer();
+    const b = toStereo(await ctx.decodeAudioData(ab2));
+    stopSrc(); playing = false; offset = 0;
+    buf = b; fileName = f.name.replace(/\.[^.]+$/, '');
+    preCache = null; proc = null; procPk = null; procBuf = null; autoHash = null; S.target = null;
+    const L = b.getChannelData(0), R = b.getChannelData(1);
+    origLd = loudness([L, R], b.sampleRate); origPk = peaks(L, R); origMono = monoInfo(L, R, b.sampleRate); await tick();
+    const origTp = linToDb(tpTrue(L, R));
+    $('#dropin').hidden = true; $('#fileinfo').hidden = false;
+    $('#fname').textContent = f.name;
+    $('#fmeta').textContent = fmtT(b.duration) + ' · ' + (b.sampleRate / 1000) + ' kHz로 처리 · 원본 트루피크 ' + origTp.toFixed(1) + ' dBTP';
+    $('#waveEmpty').hidden = true;
+    ['#play', '#stop', '#export'].forEach(s => { $(s).disabled = false; });
+    renderAuto(); showReadouts(); drawWave(); drawLoud();
+    measure();
+  } catch (e) { status('이 파일은 열 수 없습니다'); toast('디코딩 실패: 크롬에서 WAV·MP3·M4A 파일로 다시 시도하세요'); }
+}
+
+/* ---------- drawing ---------- */
+function fit(cv) { const d = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return [g, w, h]; }
+function drawWave() {
+  const [g, w, h] = fit($('#wave')); g.clearRect(0, 0, w, h);
+  if (!origPk) return;
+  const mid = h / 2, sc = h / 2 * 0.95;
+  const plot = (pk, col) => { const N = pk.length / 2; g.fillStyle = col; for (let x = 0; x < w; x++) { const b = Math.floor(x / w * N) * 2, mn = pk[b], mx = pk[b + 1]; g.fillRect(x, mid - mx * sc, 1, Math.max(1, (mx - mn) * sc)); } };
+  if (procPk) plot(procPk, 'rgba(255,91,54,.85)');
+  plot(origPk, 'rgba(120,130,142,.85)');
+  const c = dbToLin(S.ceiling) * sc;
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(0, mid - c); g.lineTo(w, mid - c); g.moveTo(0, mid + c); g.lineTo(w, mid + c); g.stroke(); g.setLineDash([]);
+  if (proc && buf) {
+    const d = buf.duration, xs = proc.start / d * w, xe = proc.end / d * w;
+    g.fillStyle = 'rgba(11,13,16,.72)'; g.fillRect(0, 0, xs, h); g.fillRect(xe, 0, w - xe, h);
+    g.strokeStyle = 'rgba(95,211,154,.8)'; g.lineWidth = 1.2; g.beginPath();
+    if (S.fadeIn > 0) { g.moveTo(xs, h); g.lineTo(xs + S.fadeIn / d * w, 2); }
+    if (S.fadeOut > 0) { g.moveTo(xe - S.fadeOut / d * w, 2); g.lineTo(xe, h); }
+    g.stroke(); g.lineWidth = 1;
+  }
+  if (buf) { const x = pos() / buf.duration * w; g.fillStyle = '#fff'; g.fillRect(x, 0, 1.5, h); }
+}
+function drawLoud() {
+  const [g, w, h] = fit($('#loud')); g.clearRect(0, 0, w, h);
+  const lo = -36, hi = -4, y = v => h - (clamp(v, lo, hi) - lo) / (hi - lo) * h;
+  g.font = '11px "IBM Plex Sans KR",sans-serif'; g.fillStyle = '#6b7480';
+  for (const v of [-30, -20, -14, -8]) { g.strokeStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(0, y(v)); g.lineTo(w, y(v)); g.stroke(); g.fillText(v + '', 4, y(v) - 3); }
+  if (!origLd) { g.fillText('라우드니스 타임라인 (단기 3초, LUFS)', 34, 16); return; }
+  const d = buf.duration;
+  const line = (st, t0, col) => { g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); const stp = Math.max(1, Math.floor(st.length / w)); for (let j = 0; j < st.length; j += stp) { const x = (t0 + j * 0.1) / d * w; j ? g.lineTo(x, y(st[j])) : g.moveTo(x, y(st[j])); } g.stroke(); g.lineWidth = 1; };
+  line(origLd.st, 0, '#7b848f');
+  if (proc) line(proc.st, proc.start, '#ff5b36');
+  if (S.target !== null) { g.strokeStyle = '#5fd39a'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, y(S.target)); g.lineTo(w, y(S.target)); g.stroke(); g.setLineDash([]); }
+  g.fillStyle = '#8d949d'; g.fillText('단기 라우드니스 (3초)', w - 128, 14);
+}
+const FR = 320, freqs = new Float32Array(FR);
+for (let i = 0; i < FR; i++) freqs[i] = 20 * Math.pow(1000, i / (FR - 1));
+const mag = new Float32Array(FR), ph = new Float32Array(FR);
+const fx = (f, w) => Math.log(f / 20) / Math.log(1000) * w;
+function specDb(an, out) {
+  an.getFloatFrequencyData(spBin);
+  const bw = ctx.sampleRate / SPEC_N;
+  for (let i = 0; i < FR; i++) {
+    const f = freqs[i]; let lo = Math.max(1, Math.floor(f * 0.944 / bw)), hi = Math.min(spBin.length - 1, Math.max(lo, Math.ceil(f * 1.059 / bw)));
+    let p = 0; for (let k = lo; k <= hi; k++) p += Math.pow(10, spBin[k] / 10);
+    out[i] = 10 * Math.log10(p / (hi - lo + 1) + 1e-30) + 3 * Math.log2(f / 1000); // 1/6-oct smoothing, +3 dB/oct tilt
+  }
+}
+const spA = new Float32Array(FR), spB = new Float32Array(FR);
+function drawSpec(g, w, h) {
+  specDb(anA, spA); specDb(anB, spB);
+  const sy = d => h - 2 - (clamp(d, -96, -12) + 96) / 84 * (h - 18);
+  g.beginPath(); g.moveTo(0, h); for (let i = 0; i < FR; i++) g.lineTo(fx(freqs[i], w), sy(spA[i])); g.lineTo(w, h); g.closePath();
+  g.fillStyle = 'rgba(150,160,172,.16)'; g.fill(); g.strokeStyle = 'rgba(160,170,182,.45)'; g.lineWidth = 1; g.stroke();
+  g.beginPath(); for (let i = 0; i < FR; i++) { const x = fx(freqs[i], w); i ? g.lineTo(x, sy(spB[i])) : g.moveTo(x, sy(spB[i])); }
+  g.strokeStyle = 'rgba(242,200,75,.75)'; g.lineWidth = 1.3; g.stroke(); g.lineWidth = 1;
+  g.fillStyle = 'rgba(160,170,182,.8)'; g.fillText('스펙트럼  원본', w - 190, h - 18); g.fillStyle = 'rgba(242,200,75,.9)'; g.fillText('마스터', w - 108, h - 18);
+}
+// loudness change the EQ makes on broadband (pink-like) material: mean power gain over 50 Hz–12 kHz on a log axis
+function eqLoudDb() {
+  syncDisp(); const tot = new Float32Array(FR).fill(1);
+  disp.eq.forEach(n => { n.getFrequencyResponse(freqs, mag, ph); for (let i = 0; i < FR; i++) tot[i] *= mag[i] * mag[i]; });
+  let s = 0, c = 0; for (let i = 0; i < FR; i++) if (freqs[i] >= 50 && freqs[i] <= 12000) { s += tot[i]; c++; }
+  return 10 * Math.log10(s / c);
+}
+function drawEQ() {
+  const [g, w, h] = fit($('#eq')); g.clearRect(0, 0, w, h);
+  const yy = d => h / 2 - d / 12 * (h / 2 - 14);
+  g.font = '11px "IBM Plex Sans KR",sans-serif';
+  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { const x = fx(f, w); g.strokeStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.fillStyle = '#5d6670'; g.fillText(f >= 1000 ? f / 1000 + 'k' : f, x + 3, h - 4); }
+  for (const d of [-12, -6, 0, 6, 12]) { g.strokeStyle = d ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(0, yy(d)); g.lineTo(w, yy(d)); g.stroke(); if (d) { g.fillStyle = '#5d6670'; g.fillText((d > 0 ? '+' : '') + d, 4, yy(d) - 3); } }
+  const tot = new Float32Array(FR), tam = new Float32Array(FR);
+  if ($('#spec').checked && playing) drawSpec(g, w, h);
+  syncDisp();
+  [...disp.eq, disp.hpA, disp.hpB].forEach(n => { n.getFrequencyResponse(freqs, mag, ph); for (let i = 0; i < FR; i++) tot[i] += Math.max(-40, linToDb(mag[i])); });
+  [chain.tPeak, chain.tShelf].forEach(n => { n.getFrequencyResponse(freqs, mag, ph); for (let i = 0; i < FR; i++) tam[i] += linToDb(mag[i]); });
+  if (S.tamer > 0) { g.strokeStyle = 'rgba(95,211,154,.7)'; g.setLineDash([4, 4]); g.beginPath(); for (let i = 0; i < FR; i++) { const x = fx(freqs[i], w); i ? g.lineTo(x, yy(tot[i] + tam[i])) : g.moveTo(x, yy(tot[i] + tam[i])); } g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(95,211,154,.9)'; g.fillText('테이머 포함(고정 성분)', w - 132, 14); }
+  g.beginPath(); for (let i = 0; i < FR; i++) { const x = fx(freqs[i], w); i ? g.lineTo(x, yy(tot[i])) : g.moveTo(x, yy(tot[i])); }
+  g.strokeStyle = '#ff5b36'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+  g.lineTo(w, yy(0)); g.lineTo(0, yy(0)); g.closePath(); g.fillStyle = 'rgba(255,91,54,.1)'; g.fill();
+  const am = S.eqAmt / 100;
+  BANDS.forEach((b, i) => { const x = fx(S.eqF[i], w), y = yy(S.eq[i] * am), on = i === selBand; g.beginPath(); g.arc(x, y, on ? 8 : 6, 0, 7); g.fillStyle = on ? '#ff5b36' : '#0b0d10'; g.fill(); g.strokeStyle = '#ff5b36'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+    if (on) { g.fillStyle = '#ffd9cf'; const t = fmtF(S.eqF[i]) + (b.type === 'peaking' ? ' · Q ' + S.eqQ[i].toFixed(2) : ''); g.fillText(t, clamp(x - 30, 30, w - 110), y < 34 ? y + 22 : y - 14); } });
+  if (eqBypass) { g.fillStyle = 'rgba(242,200,75,.95)'; g.fillText('EQ 바이패스 중 (저장 파일에는 EQ 적용)', 34, 14); }
+}
+let dragBand = -1;
+const eqc = $('#eq');
+const eqY = (h, y) => clamp((h / 2 - y) / (h / 2 - 14) * 12, -12, 12);
+eqc.addEventListener('pointerdown', e => {
+  const r = eqc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = r.height, am = S.eqAmt / 100;
+  let best = -1, bd = 24;
+  BANDS.forEach((b, i) => { const dx = fx(S.eqF[i], r.width) - x, dy = (h / 2 - S.eq[i] * am / 12 * (h / 2 - 14)) - y, d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = i; } });
+  if (best < 0) { bd = 26; BANDS.forEach((b, i) => { const d = Math.abs(fx(S.eqF[i], r.width) - x); if (d < bd) { bd = d; best = i; } }); }
+  if (best < 0) return;
+  selBand = best; dragBand = best; eqc.setPointerCapture(e.pointerId); renderAll(); drawEQ();
+});
+eqc.addEventListener('pointermove', e => { if (dragBand >= 0) moveBand(e); });
+eqc.addEventListener('pointerup', () => { dragBand = -1; drawEQ(); });
+eqc.addEventListener('dblclick', () => resetBand(selBand));
+eqc.addEventListener('wheel', e => { if (BANDS[selBand].type !== 'peaking') return; e.preventDefault(); setBand(selBand, { q: Math.round(clamp(S.eqQ[selBand] * Math.pow(1.12, -Math.sign(e.deltaY)), 0.3, 8) * 100) / 100 }); }, { passive: false });
+function moveBand(e) {
+  const r = eqc.getBoundingClientRect(), x = e.clientX - r.left, am = S.eqAmt / 100, patch = {};
+  if (!e.shiftKey) patch.f = round3(20 * Math.pow(1000, clamp(x / r.width, 0, 1)));
+  if (am > 0) patch.g = Math.round(clamp(eqY(r.height, e.clientY - r.top) / am, -12, 12) * 10) / 10;
+  setBand(dragBand, patch);
+}
+function setBand(i, p) {
+  let ch = false;
+  if (p.f !== undefined) { const f = clamp(p.f, BANDS[i].lo, BANDS[i].hi); if (f !== S.eqF[i]) { S.eqF[i] = f; ch = true; } }
+  if (p.q !== undefined) { const q = clamp(p.q, 0.3, 8); if (q !== S.eqQ[i]) { S.eqQ[i] = q; ch = true; } }
+  if (p.g !== undefined && p.g !== S.eq[i]) { S.eq[i] = p.g; ch = true; }
+  if (ch) { S.preset = 'custom'; changed(); }
+}
+function resetBand(i) { setBand(i, { f: BANDS[i].f, q: BANDS[i].q, g: 0 }); }
+function selectBand(i) { if (selBand !== i) { selBand = i; renderAll(); drawEQ(); } }
+function toggleBypass() {
+  eqBypass = !eqBypass;
+  applyRealtime().then(drawEQ);
+  if (playing) play(pos()); else setMode();
+  renderAll();
+}
+$('#eqByp').onclick = toggleBypass;
+$('#bsReset').onclick = () => resetBand(selBand);
+$('#spec').onchange = () => drawEQ();
+
+/* ---------- knobs ---------- */
+const A = 135 * Math.PI / 180;
+function arc(a0, a1) { const p = a => [32 + 24 * Math.sin(a), 32 - 24 * Math.cos(a)], [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A24 24 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; }
+const knobs = [];
+function makeKnob(el, o) {
+  el.className = 'knob';
+  el.innerHTML = '<svg viewBox="0 0 64 64" tabindex="0" role="slider"><path class="trk"/><path class="val"/><circle class="cap" cx="32" cy="32" r="16"/><line class="ptr" x1="32" y1="32" x2="32" y2="19"/></svg><input inputmode="decimal"><span class="kl"></span>';
+  const sv = el.querySelector('svg'), val = el.querySelector('.val'), ptr = el.querySelector('.ptr'), num = el.querySelector('input'), kl = el.querySelector('.kl');
+  const lab = () => typeof o.label === 'function' ? o.label() : o.label;
+  el.querySelector('.trk').setAttribute('d', arc(-A, A));
+  const toT = v => o.log ? Math.log(v / o.min) / Math.log(o.max / o.min) : (v - o.min) / (o.max - o.min);
+  const fromT = t => o.log ? o.min * Math.pow(o.max / o.min, clamp(t, 0, 1)) : o.min + clamp(t, 0, 1) * (o.max - o.min);
+  const set = v => { v = clamp(o.round ? o.round(v) : Math.round(v / o.step) * o.step, o.min, o.max); if (v !== o.get()) o.set(+v.toFixed(4)); };
+  const nudge = (k, fine) => o.log ? set(fromT(toT(o.get()) + k * (fine ? 0.004 : 0.02))) : set(o.get() + k * o.step * (fine ? 1 : 5));
+  const render = () => {
+    const v = o.get(), a = -A + 2 * A * clamp(toT(v), 0, 1);
+    const z = o.zero !== undefined ? -A + 2 * A * toT(o.zero) : -A;
+    val.setAttribute('d', Math.abs(a - z) > 0.01 ? arc(Math.min(a, z), Math.max(a, z)) : '');
+    ptr.setAttribute('transform', `rotate(${a * 180 / Math.PI} 32 32)`);
+    sv.setAttribute('aria-valuenow', v); kl.textContent = lab(); sv.setAttribute('aria-label', lab());
+    if (document.activeElement !== num) num.value = o.fmt(v);
+  };
+  let y0 = 0, t0 = 0;
+  sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); y0 = e.clientY; t0 = toT(o.get()); if (o.onFocus) o.onFocus(); });
+  sv.addEventListener('pointermove', e => { if (!sv.hasPointerCapture(e.pointerId)) return; set(fromT(t0 + (y0 - e.clientY) / (e.shiftKey ? 900 : 180))); });
+  sv.addEventListener('dblclick', () => set(typeof o.def === 'function' ? o.def() : o.def));
+  sv.addEventListener('wheel', e => { e.preventDefault(); nudge(-Math.sign(e.deltaY), e.shiftKey); }, { passive: false });
+  sv.addEventListener('keydown', e => { const k = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (k) { e.preventDefault(); nudge(k, e.shiftKey); } });
+  if (o.onFocus) { sv.addEventListener('focus', o.onFocus); num.addEventListener('focus', o.onFocus); }
+  const parse = o.parse || (t => parseFloat(t.replace('−', '-').replace(/[^0-9.+-]/g, '')));
+  const commit = () => { const v = parse(num.value); if (isFinite(v)) set(v); num.value = o.fmt(o.get()); };
+  num.addEventListener('change', commit); num.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); num.blur(); } });
+  num.addEventListener('blur', () => { num.value = o.fmt(o.get()); });
+  const k = { render }; knobs.push(k); render(); return k;
+}
+function changed(kind) {
+  if (playing && precNow) setTimeout(() => play(pos()), 0);
+  applyRealtime().then(() => { drawEQ(); drawWave(); });
+  renderAll(); showReadouts(); scheduleMeasure();
+}
+makeKnob($('#kTamer'), { label: '테이머 강도', min: 0, max: 100, step: 1, def: 0, get: () => S.tamer, set: v => { S.tamer = v; changed(); }, fmt: v => v.toFixed(0) + '%' });
+makeKnob($('#kDs'), { label: '디에서 강도', min: 0, max: 100, step: 1, def: 0, get: () => S.deess, set: v => { S.deess = v; changed(); }, fmt: v => v.toFixed(0) + '%' });
+makeKnob($('#kDsF'), { label: '감지 주파수', min: 4000, max: 10000, step: 100, def: 6500, get: () => S.deessF, set: v => { S.deessF = v; changed(); }, fmt: v => (v / 1000).toFixed(1) + ' kHz' });
+makeKnob($('#kWidth'), { label: '스테레오 폭', min: 0, max: 200, step: 1, def: 100, zero: 100, get: () => S.width, set: v => { S.width = v; changed(); }, fmt: v => v.toFixed(0) + '%' });
+makeKnob($('#kInput'), { label: '입력 레벨', min: -12, max: 12, step: 0.1, def: 0, zero: 0, get: () => S.input, set: v => { S.input = v; changed(); }, fmt: v => sgn(v) + ' dB' });
+makeKnob($('#kOutput'), { label: '음압 조절', min: -12, max: 24, step: 0.1, def: 0, zero: 0, get: () => S.output, set: v => { S.output = v; changed(); }, fmt: v => sgn(v) + ' dB' });
+makeKnob($('#kGlue'), { label: '글루 강도', min: 0, max: 100, step: 1, def: 0, get: () => S.glue, set: v => { S.glue = v; changed(); }, fmt: v => v.toFixed(0) + '%' });
+makeKnob($('#kAtk'), { label: '어택', min: 1, max: 100, step: 1, def: 30, get: () => S.glueAtk, set: v => { S.glueAtk = v; changed(); }, fmt: v => v.toFixed(0) + ' ms' });
+makeKnob($('#kRel'), { label: '릴리즈', min: 50, max: 1000, step: 10, def: 200, get: () => S.glueRel, set: v => { S.glueRel = v; changed(); }, fmt: v => v.toFixed(0) + ' ms' });
+const GLUE = [[1.5, '1.5:1 은은하게'], [2, '2:1 기본'], [3, '3:1 단단하게'], [4, '4:1 강하게']];
+$('#glueSeg').innerHTML = GLUE.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
+$('#glueSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.glueRatio = +b.dataset.v; if (S.glue === 0) S.glue = 40; changed(); } };
+makeKnob($('#kFi'), { label: '페이드 인', min: 0, max: 10, step: 0.1, def: 0, get: () => S.fadeIn, set: v => { S.fadeIn = v; changed(); }, fmt: v => v.toFixed(1) + ' s' });
+makeKnob($('#kFo'), { label: '페이드 아웃', min: 0, max: 20, step: 0.1, def: 0, get: () => S.fadeOut, set: v => { S.fadeOut = v; changed(); }, fmt: v => v.toFixed(1) + ' s' });
+function setEq(i, v) { setBand(i, { g: v }); }
+BANDS.forEach((b, i) => { const d = document.createElement('div'); $('#eqKnobs').appendChild(d); makeKnob(d, { label: () => fmtF(S.eqF[i]), min: -12, max: 12, step: 0.1, def: 0, zero: 0, get: () => S.eq[i], set: v => setEq(i, v), fmt: v => sgn(v) + ' dB', onFocus: () => selectBand(i) }); });
+const fParse = t => { let v = parseFloat(t.replace(/[^0-9.]/g, '')); if (/k/i.test(t)) v *= 1000; return v; };
+makeKnob($('#kBF'), { label: '주파수', min: 20, max: 20000, log: true, round: round3, def: () => BANDS[selBand].f, get: () => S.eqF[selBand], set: v => setBand(selBand, { f: v }), fmt: fmtF, parse: fParse });
+makeKnob($('#kBQ'), { label: 'Q (폭)', min: 0.3, max: 8, log: true, round: v => Math.round(v * 100) / 100, def: () => BANDS[selBand].q, get: () => S.eqQ[selBand], set: v => setBand(selBand, { q: v }), fmt: v => v.toFixed(2) });
+makeKnob($('#kAmt'), { label: 'EQ 강도', min: 0, max: 150, step: 1, def: 100, zero: 100, get: () => S.eqAmt, set: v => { S.eqAmt = v; changed(); }, fmt: v => v.toFixed(0) + '%' });
+
+/* ---------- buttons ---------- */
+const TAMER = [['끄기', 0], ['약하게', 25], ['보통', 50], ['강하게', 80]];
+$('#tamerSeg').innerHTML = TAMER.map(([n, v]) => `<button data-v="${v}">${n}</button>`).join('');
+$('#tamerSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.tamer = +b.dataset.v; changed(); } };
+$('#presets').innerHTML = PRESETS.map(p => `<button data-id="${p.id}">${p.name}</button>`).join('');
+$('#presets').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = PRESETS.find(x => x.id === b.dataset.id); S.eq = p.eq.slice(); S.eqF = DEF.eqF.slice(); S.eqQ = DEF.eqQ.slice(); S.preset = p.id; changed(); };
+const AUTO = [[-14, '−14 LUFS · 스트리밍 표준'], [-12, '−12 LUFS'], [-10, '−10 LUFS'], [-8, '−8 LUFS · 크게']];
+function renderAuto() {
+  $('#autoSeg').innerHTML = AUTO.map(([v, n]) => `<button data-v="${v}" class="${S.target === v ? 'on' : ''}">${n}</button>`).join('') + `<button data-v="off" class="${S.target === null ? 'on' : ''}">자동 끄기</button>`;
+  const custom = S.target !== null && !AUTO.some(([v]) => v === S.target);
+  $('#customGo').classList.toggle('on', custom); if (custom) $('#customT').value = S.target;
+}
+$('#autoSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'off') { S.target = null; autoHash = null; renderAuto(); showReadouts(); drawLoud(); } else autoLoud(+b.dataset.v); };
+$('#hpf').onchange = e => { S.hpf = +e.target.value; changed(); };
+$('#customGo').onclick = () => { const v = Math.round(clamp(parseFloat($('#customT').value), -24, -6) * 10) / 10; if (!isFinite(v)) { toast('−24에서 −6 사이 숫자를 넣어 주세요'); return; } $('#customT').value = v; autoLoud(v); };
+$('#customT').addEventListener('keydown', e => { if (e.key === 'Enter') $('#customGo').click(); });
+$('#ceiling').onchange = e => { S.ceiling = +e.target.value; changed(); };
+$('#bassMono').onchange = e => { S.bassMono = e.target.checked; changed(); };
+$('#trim').onchange = e => { S.trim = e.target.checked; changed(); };
+$('#fmt').onchange = e => { S.fmt = e.target.value; };
+
+function renderAll() {
+  knobs.forEach(k => k.render());
+  document.querySelectorAll('#glueSeg button').forEach(b => b.classList.toggle('on', S.glue > 0 && +b.dataset.v === S.glueRatio));
+  document.querySelectorAll('#tamerSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.tamer));
+  document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b.dataset.id === S.preset));
+  const p = PRESETS.find(x => x.id === S.preset);
+  $('#pdesc').textContent = p ? p.d : '사용자 설정: EQ를 직접 조절했습니다.';
+  $('#ceiling').value = String(S.ceiling); $('#hpf').value = String(S.hpf); $('#bassMono').checked = S.bassMono; $('#trim').checked = S.trim; $('#fmt').value = S.fmt;
+  const bt = BANDS[selBand].type;
+  $('#bsName').textContent = (selBand + 1) + '번 밴드 · ' + fmtF(S.eqF[selBand]) + ' · ' + sgn(S.eq[selBand]) + ' dB';
+  $('#bsType').textContent = TYPE_KO[bt] + (bt === 'peaking' ? '' : ' · 기울기 고정(Q 없음)');
+  $('#kBQ').style.visibility = bt === 'peaking' ? 'visible' : 'hidden';
+  const by = $('#eqByp'); by.classList.toggle('on', eqBypass); by.setAttribute('aria-pressed', eqBypass);
+  $('#eqBypNote').textContent = eqBypass ? '음량 보정 ' + sgn(eqLoudDb()) + ' dB 적용 중 · 듣기 전용, 저장에는 영향 없음' : '';
+  renderAuto();
+}
+
+/* ---------- export ---------- */
+function wav(L, R, sr, bits) {
+  const n = L.length, bps = bits / 8, ba = 2 * bps, ab3 = new ArrayBuffer(44 + n * ba), dv = new DataView(ab3), u8 = new Uint8Array(ab3);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); dv.setUint32(4, 36 + n * ba, true); ws(8, 'WAVE'); ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * ba, true); dv.setUint16(32, ba, true); dv.setUint16(34, bits, true); ws(36, 'data'); dv.setUint32(40, n * ba, true);
+  let o = 44;
+  if (bits === 16) {
+    for (let i = 0; i < n; i++) for (const x of [L[i], R[i]]) { let v = Math.round(x * 32767 + (Math.random() - Math.random())); v = v > 32767 ? 32767 : v < -32768 ? -32768 : v; dv.setInt16(o, v, true); o += 2; }
+  } else {
+    for (let i = 0; i < n; i++) for (const x of [L[i], R[i]]) { let v = Math.round(clamp(x, -1, 1) * 8388607); if (v < 0) v += 16777216; u8[o] = v & 255; u8[o + 1] = (v >> 8) & 255; u8[o + 2] = (v >> 16) & 255; o += 3; }
+  }
+  return new Blob([ab3], { type: 'audio/wav' });
+}
+const prog = p => { $('#progBar').style.width = (p * 100) + '%'; };
+$('#export').onclick = async () => {
+  if (!buf || busy) { if (busy) toast('측정이 끝난 뒤 다시 눌러 주세요'); return; }
+  busy = true; clearTimeout(measureTimer); $('#export').disabled = true;
+  try {
+    const [bits, rate] = S.fmt.split('-').map(Number);
+    if (S.target !== null && autoHash !== autoKey()) toast('주의: 자동 음압 이후 설정이 바뀌었습니다. 현재 음압 값으로 저장합니다.');
+    let L, R;
+    prog(0.1); status('마스터 렌더링 중…'); await tick();
+    if (proc && proc.hash === fullHash() && rate === buf.sampleRate) { L = proc.L; R = proc.R; }
+    else { const pre = await renderPre(rate); prog(0.5); await tick(); const r = finish(pre, S.output, S, rate, true); L = r.L; R = r.R; }
+    prog(0.75); status('WAV 인코딩 중…'); await tick();
+    const blob = wav(L, R, rate, bits);
+    const url = URL.createObjectURL(blob), name = `${fileName}_master_${bits}bit_${rate / 1000}k.wav`;
+    dl(url, name); setTimeout(() => URL.revokeObjectURL(url), 30000);
+    prog(1); status('저장 완료: ' + name);
+    if (rate !== buf.sampleRate) preCache = null;
+  } catch (e) { status('저장 실패: ' + e.message); }
+  finally { busy = false; $('#export').disabled = false; setTimeout(() => prog(0), 1500); if (pending) { pending = false; measure(); } }
+};
+
+/* ---------- settings ---------- */
+const KEY = 'suno-master-studio.settings';
+const pickS = () => { const o = JSON.parse(JSON.stringify(S)); delete o.target; return o; };
+const RANGES = { input: [-12, 12], output: [-12, 30], tamer: [0, 100], deess: [0, 100], deessF: [4000, 10000], width: [0, 200], glue: [0, 100], glueRatio: [1, 10], glueAtk: [1, 100], glueRel: [50, 1000], fadeIn: [0, 10], fadeOut: [0, 20], eqAmt: [0, 150] };
+const near = (v, list) => list.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+function sanitize(o) {
+  const s = Object.assign(JSON.parse(JSON.stringify(DEF)), o && typeof o === 'object' ? o : {});
+  for (const k in RANGES) { const v = +s[k], [a, b] = RANGES[k]; s[k] = isFinite(v) ? clamp(v, a, b) : DEF[k]; }
+  s.hpf = near(isFinite(+s.hpf) ? +s.hpf : DEF.hpf, [0, 20, 25, 30, 35, 40, 60, 80]);
+  s.ceiling = near(isFinite(+s.ceiling) ? +s.ceiling : DEF.ceiling, [-0.3, -0.5, -1, -1.5, -2]);
+  for (const k of ['bassMono', 'trim']) if (typeof s[k] !== 'boolean') s[k] = DEF[k];
+  if (!['16-44100', '24-44100', '16-48000', '24-48000'].includes(s.fmt)) s.fmt = DEF.fmt;
+  const arr = (x, def, lo, hi) => Array.isArray(x) && x.length === 7 ? x.map((v, i) => { v = +v; return isFinite(v) ? clamp(v, lo(i), hi(i)) : def[i]; }) : def.slice();
+  s.eq = arr(s.eq, DEF.eq, () => -12, () => 12);
+  s.eqF = arr(s.eqF, DEF.eqF, i => BANDS[i].lo, i => BANDS[i].hi);
+  s.eqQ = arr(s.eqQ, DEF.eqQ, () => 0.3, () => 8);
+  if (s.preset !== 'custom' && !PRESETS.some(p => p.id === s.preset)) s.preset = 'custom';
+  for (const k of Object.keys(s)) if (!(k in DEF)) delete s[k];
+  s.target = null;
+  return s;
+}
+function loadS(o) { S = sanitize(o); autoHash = null; changed(); }
+$('#sSave').onclick = () => { try { localStorage.setItem(KEY, JSON.stringify(pickS())); toast('현재 설정을 저장했습니다'); } catch (e) { toast('이 브라우저에서는 저장할 수 없습니다. 설정 파일로 내보내기를 사용하세요'); } };
+$('#sLoad').onclick = () => { try { const v = localStorage.getItem(KEY); if (!v) return toast('저장한 설정이 없습니다'); loadS(JSON.parse(v)); toast('저장한 설정을 불러왔습니다'); } catch (e) { toast('설정을 불러올 수 없습니다'); } };
+$('#sReset').onclick = () => { loadS(DEF); toast('기본값으로 되돌렸습니다'); };
+$('#sExport').onclick = () => dl(URL.createObjectURL(new Blob([JSON.stringify(pickS(), null, 2)], { type: 'application/json' })), 'mastering-settings.json');
+$('#sImport').onclick = () => $('#sFile').click();
+$('#sFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { loadS(JSON.parse(await f.text())); toast('설정 파일을 적용했습니다'); } catch (err) { toast('올바른 설정 파일이 아닙니다'); } };
+
+/* ---------- batch ---------- */
+let bItems = [], bRunning = false;
+const isAudio = f => /\.(wav|mp3|m4a|aac|flac)$/i.test(f.name) || /^audio\//.test(f.type);
+function addBatch(files) {
+  const add = [...files].filter(isAudio);
+  if (!add.length) { toast('오디오 파일만 추가할 수 있습니다'); return; }
+  add.forEach(f => bItems.push({ f, name: f.name, st: '대기', dur: null, oi: null, I: null, tp: null, gr: null, url: null, fn: null }));
+  renderBatch();
+}
+const n1 = v => v === null || !isFinite(v) ? '—' : v.toFixed(1);
+function renderBatch() {
+  $('#bBody').innerHTML = bItems.length ? bItems.map((b, i) => `<tr><td>${esc(b.name)}</td><td class="num">${b.dur === null ? '—' : fmtT(b.dur)}</td><td class="num">${n1(b.oi)}</td><td class="num">${n1(b.I)}</td><td class="num">${n1(b.tp)}</td><td class="num">${n1(b.gr)}</td><td>${esc(b.st)}</td><td>${b.url ? `<button class="btn sm" data-dl="${i}">저장</button>` : bRunning ? '' : `<button class="btn sm" data-rm="${i}">빼기</button>`}</td></tr>`).join('')
+    : '<tr class="empty-row"><td colspan="8">아직 추가한 곡이 없습니다</td></tr>';
+  $('#bRun').disabled = bRunning || !bItems.some(b => !b.url);
+  $('#bClear').disabled = bRunning;
+  const done = bItems.filter(b => b.I !== null && isFinite(b.I));
+  $('#album').innerHTML = done.length > 1 ? `완료 ${done.length}곡 · 곡 간 음량 차이 최대 <b>${(Math.max(...done.map(b => b.I)) - Math.min(...done.map(b => b.I))).toFixed(2)} LU</b> · 최고 트루피크 <b>${Math.max(...done.map(b => b.tp)).toFixed(1)} dBTP</b>` : '';
+}
+$('#bPick').onclick = () => $('#bFile').click();
+$('#bFile').onchange = e => { addBatch(e.target.files); e.target.value = ''; };
+$('#bClear').onclick = () => { bItems.forEach(b => b.url && URL.revokeObjectURL(b.url)); bItems = []; renderBatch(); };
+$('#bBody').onclick = e => {
+  const d = e.target.closest('[data-dl]'), r = e.target.closest('[data-rm]');
+  if (d) { const b = bItems[+d.dataset.dl]; dl(b.url, b.fn); }
+  if (r) { bItems.splice(+r.dataset.rm, 1); renderBatch(); }
+};
+$('#bRun').onclick = async () => {
+  if (bRunning) return;
+  if (busy) { toast('지금 작업이 끝난 뒤 다시 눌러 주세요'); return; }
+  bRunning = busy = true; clearTimeout(measureTimer); renderBatch();
+  const st = JSON.parse(JSON.stringify(S)), target = +$('#bTarget').value, [bits, rate] = st.fmt.split('-').map(Number);
+  status('일괄 처리 중…');
+  for (const it of bItems) {
+    if (it.url) continue;
+    try {
+      it.st = '불러오는 중'; renderBatch(); await tick();
+      const b = toStereo(await ctx.decodeAudioData(await it.f.arrayBuffer()));
+      it.dur = b.duration; it.oi = loudness([b.getChannelData(0), b.getChannelData(1)], b.sampleRate).I;
+      it.st = '처리 중'; renderBatch(); await tick();
+      const pre = await renderOff(b, st, rate);
+      const { res } = await solve(pre, st, rate, target, I => { it.st = '음압 맞추는 중 ' + I.toFixed(1); renderBatch(); });
+      it.I = res.I; it.tp = res.tp; it.gr = res.gr; it.st = '인코딩'; renderBatch(); await tick();
+      it.url = URL.createObjectURL(wav(res.L, res.R, rate, bits));
+      it.fn = `${it.name.replace(/\.[^.]+$/, '')}_master_${target}LUFS_${bits}bit_${rate / 1000}k.wav`;
+      it.st = res.gr > 6 ? '완료 · 리미터 강함' : '완료'; renderBatch();
+      if ($('#bAuto').checked) { dl(it.url, it.fn); await new Promise(r => setTimeout(r, 600)); }
+    } catch (e) { it.st = '실패: ' + (e.message || '디코딩 불가'); renderBatch(); }
+  }
+  bRunning = busy = false; renderBatch(); status('일괄 처리 완료'); toast('일괄 처리가 끝났습니다');
+  if (pending) { pending = false; measure(); }
+};
+renderBatch();
+
+/* ---------- misc ---------- */
+let toastT = 0, specLive = false;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
+function status(m) { $('#status').textContent = m; }
+
+function frame() {
+  if (buf) {
+    $('#time').textContent = fmtT(pos()) + ' / ' + fmtT(buf.duration);
+    if (playing) {
+      anL.getFloatTimeDomainData(tdL); anR.getFloatTimeDomainData(tdR);
+      let s = 0; for (let i = 0; i < tdL.length; i++) s += tdL[i] * tdL[i] + tdR[i] * tdR[i];
+      const lk = -0.691 + 10 * Math.log10(s / tdL.length + 1e-20);
+      $('#lval').textContent = (lk < -60 ? '—' : lk.toFixed(1)) + ' LUFS';
+      $('#lfill').style.width = clamp((lk + 40) / 40 * 100, 0, 100) + '%';
+      anCL.getFloatTimeDomainData(cL); anCR.getFloatTimeDomainData(cR);
+      let lr = 0, ll = 0, rr = 0; for (let i = 0; i < cL.length; i++) { lr += cL[i] * cR[i]; ll += cL[i] * cL[i]; rr += cR[i] * cR[i]; }
+      if (ll > 1e-9 && rr > 1e-9) corrS = corrS * 0.85 + (lr / Math.sqrt(ll * rr)) * 0.15;
+      const cf = $('#cfill'); cf.style.left = (corrS < 0 ? 50 + corrS * 50 : 50) + '%'; cf.style.width = Math.abs(corrS) * 50 + '%'; cf.style.background = corrS < 0 ? 'var(--acc)' : corrS < 0.2 ? 'var(--warn)' : 'var(--ok)';
+      $('#cval').textContent = sgn(corrS, 2);
+    } else { $('#lfill').style.width = '0%'; $('#cfill').style.width = '0%'; $('#cval').textContent = '—'; corrS = 0; }
+    const gr = playing && !precNow && S.glue > 0 ? -chain.glue.reduction : 0;
+    $('#grFill').style.width = clamp(gr / 8 * 100, 0, 100) + '%';
+    $('#grText').textContent = S.glue === 0 ? '꺼짐 (강도 0%)' : playing && precNow ? '정밀 재생 중에는 압축량 미터가 멈춥니다. 정밀 미리듣기를 끄면 실시간으로 보입니다.' : playing ? '실시간 압축량 ' + gr.toFixed(1) + ' dB' : '재생하면 실시간 압축량이 표시됩니다';
+    const dg = playing && !precNow && S.deess > 0 ? -chain.ds.reduction : 0;
+    $('#dsFill').style.width = clamp(dg / 8 * 100, 0, 100) + '%';
+    $('#dsText').textContent = S.deess === 0 ? '디에서 꺼짐 (강도 0%)' : playing && precNow ? '정밀 재생 중에는 디에서 미터가 멈춥니다. 정밀 미리듣기를 끄면 실시간으로 보입니다.' : playing ? '디에서 실시간 감소 ' + dg.toFixed(1) + ' dB' : '재생하면 디에서 감소량이 표시됩니다';
+    drawWave();
+    if (playing && $('#spec').checked) { drawEQ(); specLive = true; } else if (specLive) { specLive = false; drawEQ(); }
+  }
+  requestAnimationFrame(frame);
+}
+const ro = new ResizeObserver(() => { drawWave(); drawLoud(); drawEQ(); });
+ro.observe($('#wavewrap')); ro.observe($('#eqwrap'));
+renderAll(); setMode();
+applyRealtime().then(drawEQ);
+drawLoud();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
